@@ -1,0 +1,49 @@
+:root {
+  --tgr-bg: #F5F7F6;
+  --tgr-surface: #FFFFFF;
+  --tgr-primary: #2C5E53;
+  --tgr-secondary: #5D8E82;
+  --tgr-accent: #A5CEC2;
+  --tgr-ink: #182623;
+  --tgr-border: #DCE4E0;
+
+  --tgr-radius-sm: 8px;
+  --tgr-radius-md: 12px;
+  --tgr-radius-lg: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--tgr-bg);
+  color: var(--tgr-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Impresión y exportación en hoja tamaño carta sin cortes de actividad */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #FFFFFF;
+    color: #000000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

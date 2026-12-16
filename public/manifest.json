@@ -1,0 +1,11 @@
+{
+  "name": "TacticalGR",
+  "short_name": "TacticalGR",
+  "description": "Sistema táctico y de planificación futbolística para MacBook, iPad y iPhone",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7F6",
+  "theme_color": "#2C5E53",
+  "orientation": "any",
+  "icons": []
+}
