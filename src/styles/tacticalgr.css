@@ -1,0 +1,314 @@
+.tgr-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--tgr-bg);
+  color: var(--tgr-ink);
+}
+
+.tgr-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--tgr-surface);
+  border-right: 1px solid var(--tgr-border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tgr-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 18px;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--tgr-ink);
+}
+
+.tgr-brand-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--tgr-primary);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tgr-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--tgr-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tgr-ink);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.tgr-nav-btn:hover {
+  background: var(--tgr-bg);
+}
+
+.tgr-nav-btn.is-active {
+  background: var(--tgr-accent);
+  color: var(--tgr-ink);
+  font-weight: 600;
+  border-color: var(--tgr-secondary);
+}
+
+.tgr-main {
+  flex: 1;
+  padding: 20px 24px 88px;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.tgr-card {
+  background: var(--tgr-surface);
+  border: 1px solid var(--tgr-border);
+  border-radius: var(--tgr-radius-md);
+  padding: 16px;
+}
+
+.tgr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--tgr-radius-sm);
+  border: 1px solid var(--tgr-border);
+  background: var(--tgr-surface);
+  color: var(--tgr-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tgr-btn-primary {
+  background: var(--tgr-primary);
+  border-color: var(--tgr-primary);
+  color: #FFFFFF;
+}
+
+.tgr-btn-soft {
+  background: var(--tgr-accent);
+  border-color: var(--tgr-secondary);
+  color: var(--tgr-ink);
+}
+
+.tgr-btn-danger {
+  background: #FFFFFF;
+  border-color: #C94A4A;
+  color: #9E2A2B;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--tgr-secondary);
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.cal-cell {
+  min-height: 112px;
+  background: var(--tgr-surface);
+  border: 1px solid var(--tgr-border);
+  border-radius: var(--tgr-radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-cell.is-outside {
+  background: repeating-linear-gradient(
+    -45deg,
+    #F5F7F6,
+    #F5F7F6 6px,
+    #E9EFEC 6px,
+    #E9EFEC 12px
+  );
+  color: #7E8F8A;
+}
+
+.cal-cell.is-today {
+  border: 2px solid var(--tgr-primary);
+}
+
+.cal-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cal-day-num {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.cal-cell.is-today .cal-day-num {
+  background: var(--tgr-primary);
+  color: #FFFFFF;
+}
+
+.cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--tgr-border);
+  background: var(--tgr-bg);
+  color: var(--tgr-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cal-icon-btn.is-plus {
+  background: var(--tgr-ink);
+  border-color: var(--tgr-ink);
+  color: #FFFFFF;
+}
+
+.cal-mini-item {
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--tgr-bg);
+  border-left: 3px solid var(--tgr-primary);
+  color: var(--tgr-ink);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-mini-item.is-sesion {
+  background: var(--tgr-accent);
+  border-left-color: var(--tgr-ink);
+  font-weight: 600;
+}
+
+.tgr-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .tgr-sidebar {
+    display: none;
+  }
+
+  .tgr-main {
+    padding: 14px 12px 84px;
+  }
+
+  .cal-grid {
+    gap: 4px;
+  }
+
+  .cal-cell {
+    min-height: 82px;
+    padding: 5px;
+  }
+
+  .cal-mini-item {
+    display: none;
+  }
+
+  .tgr-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--tgr-surface);
+    border-top: 1px solid var(--tgr-border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+
+  .tgr-bottom-btn {
+    background: transparent;
+    border: none;
+    color: var(--tgr-ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px;
+    cursor: pointer;
+  }
+
+  .tgr-bottom-btn.is-active {
+    color: var(--tgr-primary);
+  }
+}
+
+.pdf-report-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 12mm;
+  }
+
+  .tgr-shell,
+  .tgr-bottom-nav,
+  .no-print {
+    display: none !important;
+  }
+
+  .pdf-report-sheet {
+    display: block !important;
+    background: #FFFFFF;
+    color: #000000;
+    font-size: 11pt;
+  }
+
+  .pdf-activity-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #182623;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+}
