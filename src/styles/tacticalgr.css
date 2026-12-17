@@ -312,3 +312,73 @@
     margin-bottom: 8px;
   }
 }
+
+/* Alto contraste y legibilidad en Safari (MacBook Air, iPad y iPhone) */
+body,
+.tgr-main,
+.tgr-card {
+  color: #13221F;
+}
+
+label,
+h1,
+h2,
+h3,
+h4,
+p,
+span,
+strong,
+div {
+  color: inherit;
+}
+
+input,
+select,
+textarea,
+option {
+  background-color: #FFFFFF !important;
+  color: #13221F !important;
+  border: 1px solid #8FA8A0 !important;
+  font-family: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #4E6B64 !important;
+  opacity: 1;
+}
+
+.tgr-btn {
+  background-color: #FFFFFF;
+  color: #13221F;
+  border: 1px solid #8FA8A0;
+  font-weight: 600;
+}
+
+.tgr-btn-soft {
+  background-color: #D8ECE6;
+  color: #13221F;
+  border: 1px solid #2C5E53;
+}
+
+.tgr-btn-primary {
+  background-color: #2C5E53;
+  color: #FFFFFF !important;
+  border: 1px solid #2C5E53;
+}
+
+.tgr-btn-danger {
+  background-color: #FCE8E6;
+  color: #8E1B15 !important;
+  border: 1px solid #D96B65;
+}
+
+.tgr-nav-btn {
+  color: #13221F;
+  font-weight: 600;
+}
+
+.tgr-nav-btn.is-active {
+  background-color: #2C5E53;
+  color: #FFFFFF !important;
+}
