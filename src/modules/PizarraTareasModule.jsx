@@ -293,7 +293,7 @@ export default function PizarraTareasModule({
   const stageW = 640;
   const stageH = 420;
   const lineColor = isPrint ? '#111111' : '#235347';
-  const fieldBg = isPrint ? '#FFFFFF' : '#F6F9F8';
+  const fieldBg = isPrint ? '#FFFFFF' : '#DDECE5';
   const fillTint = isPrint ? 'rgba(0,0,0,0.12)' : 'rgba(203, 229, 221, 0.45)';
 
   const jugadoresDelEquipo = useMemo(() => {
