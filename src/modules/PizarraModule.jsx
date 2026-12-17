@@ -479,6 +479,217 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     ping('Guardada en Tareas');
   }
 
+  
+  const [modoDibujoTGR, setModoDibujoTGR] = useState(null);
+  const trazoRefTGR = React.useRef(null);
+
+  const dibujarElementoTGR = (ctx, el, esPreview = false) => {
+    if (!ctx || !el) return;
+    ctx.save();
+    if (esPreview) {
+      ctx.globalAlpha = 0.72;
+      ctx.setLineDash([6, 4]);
+    }
+    const strokeMain = el.color || "#2C3532";
+
+    if (el.tipo === "balon") {
+      const r = el.radius || el.r || 12;
+      ctx.beginPath();
+      ctx.arc(el.x, el.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = strokeMain;
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const ang = (i * Math.PI * 2) / 5 - Math.PI / 2;
+        const px = el.x + Math.cos(ang) * (r * 0.42);
+        const py = el.y + Math.sin(ang) * (r * 0.42);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = strokeMain;
+      ctx.fill();
+
+      for (let i = 0; i < 5; i++) {
+        const ang = (i * Math.PI * 2) / 5 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(el.x + Math.cos(ang) * (r * 0.42), el.y + Math.sin(ang) * (r * 0.42));
+        ctx.lineTo(el.x + Math.cos(ang) * r, el.y + Math.sin(ang) * r);
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    } else if (el.tipo === "porteria") {
+      const w = el.width || el.w || 34;
+      const h = el.height || el.h || 24;
+      const x = el.x - w / 2;
+      const y = el.y - h / 2;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.strokeStyle = strokeMain;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.25, y);
+      ctx.lineTo(x + w, y + h * 0.16);
+      ctx.lineTo(x + w, y + h * 0.84);
+      ctx.lineTo(x + w * 0.25, y + h);
+      ctx.lineTo(x, y + h * 0.78);
+      ctx.lineTo(x, y + h * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = "rgba(44, 53, 50, 0.55)";
+      for (let i = 1; i <= 3; i++) {
+        const lx = x + (w * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(lx, y + h * 0.1);
+        ctx.lineTo(lx, y + h * 0.9);
+        ctx.stroke();
+      }
+      for (let j = 1; j <= 3; j++) {
+        const ly = y + (h * j) / 4;
+        ctx.beginPath();
+        ctx.moveTo(x, ly);
+        ctx.lineTo(x + w, ly);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = strokeMain;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.25, y);
+      ctx.lineTo(x + w * 0.25, y + h);
+      ctx.stroke();
+    } else if (el.tipo === "flecha") {
+      const x1 = el.x1 ?? el.x;
+      const y1 = el.y1 ?? el.y;
+      const x2 = el.x2 ?? (x1 + 95);
+      const y2 = el.y2 ?? (y1 - 35);
+      const cx = el.cx ?? ((x1 + x2) / 2 - (y2 - y1) * 0.12);
+      const cy = el.cy ?? ((y1 + y2) / 2 + (x2 - x1) * 0.12);
+      const colorFlecha = el.color || "#1E5F63";
+      ctx.strokeStyle = colorFlecha;
+      ctx.fillStyle = colorFlecha;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      const ang = Math.atan2(y2 - cy, x2 - cx);
+      const headLen = 10;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+      ctx.stroke();
+    } else if (el.tipo === "circulo") {
+      const r = el.radius || el.r || 36;
+      ctx.beginPath();
+      ctx.arc(el.x, el.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(168, 206, 214, 0.28)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = el.color || "#7EA4B0";
+      ctx.setLineDash(esPreview ? [6, 4] : [6, 5]);
+      ctx.stroke();
+    } else if (el.tipo === "rectangulo") {
+      const w = el.width || el.w || 130;
+      const h = el.height || el.h || 82;
+      ctx.beginPath();
+      ctx.rect(el.x, el.y, w, h);
+      ctx.fillStyle = "rgba(176, 208, 216, 0.25)";
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = el.color || "#8BAAB4";
+      ctx.stroke();
+    } else if (el.tipo === "silueta") {
+      ctx.strokeStyle = strokeMain;
+      ctx.fillStyle = "#F4F6F4";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(el.x, el.y - 22, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(el.x - 10, el.y - 13);
+      ctx.quadraticCurveTo(el.x, el.y - 17, el.x + 10, el.y - 13);
+      ctx.lineTo(el.x + 12, el.y + 14);
+      ctx.lineTo(el.x - 12, el.y + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(el.x, el.y - 14);
+      ctx.lineTo(el.x, el.y + 14);
+      ctx.moveTo(el.x - 11, el.y + 1);
+      ctx.lineTo(el.x + 11, el.y + 1);
+      ctx.stroke();
+
+      ctx.fillStyle = strokeMain;
+      ctx.fillRect(el.x - 11, el.y + 14, 22, 4);
+      ctx.beginPath();
+      ctx.moveTo(el.x - 6, el.y + 18);
+      ctx.lineTo(el.x - 6, el.y + 22);
+      ctx.moveTo(el.x + 6, el.y + 18);
+      ctx.lineTo(el.x + 6, el.y + 22);
+      ctx.stroke();
+    } else if (el.tipo === "plato") {
+      const naranja = el.color || "#E87A24";
+      ctx.beginPath();
+      ctx.ellipse(el.x, el.y + 3, 18, 9, 0, 0, Math.PI * 2);
+      ctx.fillStyle = naranja;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = strokeMain;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(el.x, el.y + 1, 6, 3, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#F7F3EA";
+      ctx.fill();
+      ctx.stroke();
+    } else if (el.tipo === "picas") {
+      const sep = 14;
+      [-sep, sep].forEach((dx) => {
+        const px = el.x + dx;
+        ctx.beginPath();
+        ctx.moveTo(px, el.y - 22);
+        ctx.lineTo(px, el.y + 15);
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(px, el.y + 16, 6.5, 3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#EEF2EF";
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = strokeMain;
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  };
+
+  const manejarBotonElementoTGR = (tipo) => {
+    if (["flecha", "circulo", "rectangulo"].includes(tipo)) {
+      setModoDibujoTGR((prev) => (prev === tipo ? null : tipo));
+      trazoRefTGR.current = null;
+      return;
+    }
+    setModoDibujoTGR(null);
+    trazoRefTGR.current = null;
+    if (typeof addFigura === "function") addFigura(tipo);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
       <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px' }}>
@@ -540,17 +751,19 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
             <button type="button" className="tgr-btn tgr-btn-primary" style={{ padding: "6px 10px", fontSize: 11.5, justifyContent: "center" }} onClick={() => agregarJugador(false)}><UserPlus size={12.5} /> + Agregar jugador al campo</button>
           </div>
 
-          <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
-            <strong style={{ fontSize: 12.5 }}>Elementos y figuras</strong>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('balon')}><CircleDot size={12.5} /> + Balón</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('porteria')}><Goal size={12.5} /> + Portería</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('flecha')}><MoveUpRight size={12.5} /> + Flecha / Línea</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('circulo')}><Circle size={12.5} /> + Círculo</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('rectangulo')}><Square size={12.5} /> + Espacio / Rect.</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('jugador_lesionado')}><HeartCrack size={12.5} /> + Jugador lesionado</button>
+          <div style={{ background: "#F1F6F3", border: "1.5px solid #C6D6CE", borderRadius: 20, padding: "14px 14px 16px", display: "flex", flexDirection: "column", gap: 11 }}>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#18231F", letterSpacing: "-0.01em" }}>Elementos y figuras</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9 }}>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: "1.5px solid #8EA299", background: "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('balon')}><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="#18231F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="9" r="7.2"/><polygon points="9,6.2 11.6,8.1 10.6,11.2 7.4,11.2 6.4,8.1" fill="#18231F"/><path d="M9 1.8v4.4M16.2 9l-4.6-.9M13.4 14.8l-2.8-3.6M4.6 14.8l2.8-3.6M1.8 9l4.6-.9"/></svg> + Balón</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: "1.5px solid #8EA299", background: "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('porteria')}><svg width="16" height="15" viewBox="0 0 20 16" fill="none" stroke="#18231F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13.5V4.5l3-2h11v11H3z"/><path d="M6 2.5v11M11.5 2.5v11M3 7h14M3 10.5h14"/></svg> + Portería</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: modoDibujoTGR === 'flecha' ? "2px solid #0F766E" : "1.5px solid #8EA299", background: modoDibujoTGR === 'flecha' ? "#E6F4F1" : "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('flecha')}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#18231F" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12L12 4M6.5 4H12v5.5"/></svg> + Flecha / Línea</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: modoDibujoTGR === 'circulo' ? "2px solid #0F766E" : "1.5px solid #8EA299", background: modoDibujoTGR === 'circulo' ? "#E6F4F1" : "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('circulo')}><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="#18231F" strokeWidth="1.6"><circle cx="9" cy="9" r="6.8"/></svg> + Círculo</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: modoDibujoTGR === 'rectangulo' ? "2px solid #0F766E" : "1.5px solid #8EA299", background: modoDibujoTGR === 'rectangulo' ? "#E6F4F1" : "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('rectangulo')}><svg width="16" height="14" viewBox="0 0 20 16" fill="none" stroke="#18231F" strokeWidth="1.6" strokeLinejoin="round"><rect x="2.5" y="2.5" width="15" height="11" rx="1.5"/></svg> + Espacio / Rect.</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: "1.5px solid #8EA299", background: "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('silueta')}><svg width="15" height="16" viewBox="0 0 18 20" fill="none" stroke="#18231F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="4.2" r="2.2"/><path d="M5 17.5v-5.2c0-1.6 1.5-2.8 4-2.8s4 1.2 4 2.8v5.2H5z"/></svg> + Silueta</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: "1.5px solid #8EA299", background: "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('plato')}><svg width="17" height="14" viewBox="0 0 22 16" fill="none" stroke="#18231F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="11" cy="11.5" rx="8.5" ry="2.6"/><path d="M5.5 10.8L11 4.2l5.5 6.6"/></svg> + Plato</button>
+                <button type="button" className="tgr-btn" style={{ padding: "8px 10px", minHeight: 38, borderRadius: 11, border: "1.5px solid #8EA299", background: "#FFFFFF", color: "#18231F", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, width: "100%", minWidth: 0, whiteSpace: "nowrap", cursor: "pointer", boxSizing: "border-box" }} onClick={() => manejarBotonElementoTGR('picas')}><svg width="15" height="16" viewBox="0 0 18 20" fill="none" stroke="#18231F" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 2.5v13M12.5 2.5v13"/><ellipse cx="5.5" cy="16.2" rx="2.3" ry="1.2"/><ellipse cx="12.5" cy="16.2" rx="2.3" ry="1.2"/></svg> + Picas</button>
+              </div>
             </div>
-          </div>
 
           <form onSubmit={guardarTarea} className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
             <strong style={{ fontSize: 12.5 }}>Guardar en Tareas</strong>
