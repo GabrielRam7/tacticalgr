@@ -225,3 +225,39 @@ nav button,
   margin-top: 0 !important;
   margin-bottom: 4px !important;
 }
+
+
+/* Compactar botones e iconos del menu lateral - TacticalGR */
+.tgr-sidebar button,
+.tgr-sidebar a,
+aside button,
+aside a,
+nav button,
+nav a {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 6px 12px !important;
+  margin: 2px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  box-sizing: border-box !important;
+}
+
+.tgr-sidebar svg,
+.tgr-sidebar button svg,
+.tgr-sidebar a svg,
+aside svg,
+nav svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  flex: 0 0 18px !important;
+}
