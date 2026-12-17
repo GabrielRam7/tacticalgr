@@ -6,6 +6,7 @@ import {
   Line,
   Circle,
   RegularPolygon,
+  Arc,
   Arrow,
   Text,
   Group,
@@ -111,47 +112,53 @@ function BalonRealistaShape({ stroke }) {
 }
 
 function ArcoDetalle({ x, y, width, height, side = 'right', stroke }) {
-  const isRight = side === 'right';
-  const netLines = [];
-  const step = 7;
-  for (let py = y + step; py < y + height; py += step) {
-    netLines.push(
+  const dir = side === 'right' ? 1 : -1;
+  const mouthX = side === 'right' ? x : x + width;
+  const backX = mouthX + dir * Math.max(10, width * 0.72);
+  const topY = y - 6;
+  const botY = y + height + 6;
+  const grid = [];
+
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5;
+    const gx = mouthX + (backX - mouthX) * t;
+    const gyTop = y + (topY - y) * t;
+    const gyBot = (y + height) + (botY - (y + height)) * t;
+    grid.push(
       <Line
-        key={`h-${side}-${py}`}
-        points={[x, py, x + width, py]}
+        key={`g-v-${side}-${i}`}
+        points={[gx, gyTop, gx, gyBot]}
         stroke={stroke}
-        strokeWidth={0.8}
-        opacity={0.55}
+        strokeWidth={0.75}
+        opacity={0.5}
       />
     );
   }
-  const xStep = width / 2;
-  for (let i = 1; i <= 2; i++) {
-    const px = x + xStep * i;
-    netLines.push(
+
+  for (let j = 1; j <= 5; j++) {
+    const t = j / 6;
+    const fy = y + height * t;
+    const by = topY + (botY - topY) * t;
+    grid.push(
       <Line
-        key={`v-${side}-${i}`}
-        points={[px, y, px, y + height]}
+        key={`g-h-${side}-${j}`}
+        points={[mouthX, fy, backX, by]}
         stroke={stroke}
-        strokeWidth={0.8}
-        opacity={0.55}
+        strokeWidth={0.75}
+        opacity={0.5}
       />
     );
   }
-  const mouthX = isRight ? x : x + width;
+
   return (
     <Group>
-      <Rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill="rgba(255, 255, 255, 0.35)"
-        stroke={stroke}
-        strokeWidth={2.5}
-      />
-      {netLines}
-      <Line points={[mouthX, y, mouthX, y + height]} stroke={stroke} strokeWidth={3.2} />
+      {grid}
+      <Line points={[mouthX, y, backX, topY]} stroke={stroke} strokeWidth={1.6} />
+      <Line points={[mouthX, y + height, backX, botY]} stroke={stroke} strokeWidth={1.6} />
+      <Line points={[backX, topY, backX, botY]} stroke={stroke} strokeWidth={2} />
+      <Line points={[mouthX, y, mouthX, y + height]} stroke={stroke} strokeWidth={3} />
+      <Circle cx={mouthX} cy={y} r={2.4} fill="#FFFFFF" stroke={stroke} strokeWidth={1.4} />
+      <Circle cx={mouthX} cy={y + height} r={2.4} fill="#FFFFFF" stroke={stroke} strokeWidth={1.4} />
     </Group>
   );
 }
@@ -688,16 +695,28 @@ export default function PizarraTareasModule({
       <Group>
         <Rect x={padX} y={padY} width={w} height={h} stroke={lineColor} strokeWidth={2.2} />
         <Line points={[midX, padY, midX, stageH - padY]} stroke={lineColor} strokeWidth={2} />
-        <Circle x={midX} y={midY} radius={62} stroke={lineColor} strokeWidth={2} />
-        <Circle x={midX} y={midY} radius={3.5} fill={lineColor} />
+        <Circle x={midX} y={midY} radius={60} stroke={lineColor} strokeWidth={2} />
+        <Circle x={midX} y={midY} radius={3.2} fill={lineColor} />
 
-        <Rect x={padX} y={midY - 86} width={88} height={172} stroke={lineColor} strokeWidth={1.8} />
-        <Rect x={padX} y={midY - 44} width={32} height={88} stroke={lineColor} strokeWidth={1.6} />
-        <ArcoDetalle x={padX - 16} y={midY - 26} width={16} height={52} side="left" stroke={lineColor} />
+        {/* Esquinas */}
+        <Arc x={padX} y={padY} innerRadius={0} outerRadius={10} angle={90} rotation={0} stroke={lineColor} strokeWidth={1.6} />
+        <Arc x={stageW - padX} y={padY} innerRadius={0} outerRadius={10} angle={90} rotation={90} stroke={lineColor} strokeWidth={1.6} />
+        <Arc x={stageW - padX} y={stageH - padY} innerRadius={0} outerRadius={10} angle={90} rotation={180} stroke={lineColor} strokeWidth={1.6} />
+        <Arc x={padX} y={stageH - padY} innerRadius={0} outerRadius={10} angle={90} rotation={270} stroke={lineColor} strokeWidth={1.6} />
 
-        <Rect x={stageW - padX - 88} y={midY - 86} width={88} height={172} stroke={lineColor} strokeWidth={1.8} />
-        <Rect x={stageW - padX - 32} y={midY - 44} width={32} height={88} stroke={lineColor} strokeWidth={1.6} />
-        <ArcoDetalle x={stageW - padX} y={midY - 26} width={16} height={52} side="right" stroke={lineColor} />
+        {/* Área grande, área chica, manchón penal y arco del área izquierda */}
+        <Rect x={padX} y={midY - 96} width={96} height={192} stroke={lineColor} strokeWidth={1.9} />
+        <Rect x={padX} y={midY - 48} width={38} height={96} stroke={lineColor} strokeWidth={1.7} />
+        <Circle x={padX + 66} y={midY} radius={2.6} fill={lineColor} />
+        <Arc x={padX + 66} y={midY} innerRadius={42} outerRadius={42} angle={76} rotation={-38} stroke={lineColor} strokeWidth={1.8} />
+        <ArcoDetalle x={padX - 18} y={midY - 26} width={18} height={52} side="left" stroke={lineColor} />
+
+        {/* Área grande, área chica, manchón penal y arco del área derecha */}
+        <Rect x={stageW - padX - 96} y={midY - 96} width={96} height={192} stroke={lineColor} strokeWidth={1.9} />
+        <Rect x={stageW - padX - 38} y={midY - 48} width={38} height={96} stroke={lineColor} strokeWidth={1.7} />
+        <Circle x={stageW - padX - 66} y={midY} radius={2.6} fill={lineColor} />
+        <Arc x={stageW - padX - 66} y={midY} innerRadius={42} outerRadius={42} angle={76} rotation={142} stroke={lineColor} strokeWidth={1.8} />
+        <ArcoDetalle x={stageW - padX} y={midY - 26} width={18} height={52} side="right" stroke={lineColor} />
       </Group>
     );
   }
