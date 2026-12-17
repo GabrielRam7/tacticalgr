@@ -66,8 +66,7 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   const [subtipo, setSubtipo] = useState('Ataque organizado');
   const [objetivos, setObjetivos] = useState('Amplitud y finalización rápida');
   const [tiempo, setTiempo] = useState('15 min');
-  const [series, setSeries] = useState('3 x 5 min');
-  const [provocacion, setProvocacion] = useState('3 pases antes de finalizar');
+    const [provocacion, setProvocacion] = useState('3 pases antes de finalizar');
   const [aviso, setAviso] = useState('');
 
   useEffect(() => {
@@ -292,7 +291,7 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
 
   async function guardarTarea(e) {
     e.preventDefault();
-    await onSaveTarea?.({ titulo: tituloTarea, tipo: tipoTarea, subtipo, objetivos, tiempo, series, reglas_provocacion: provocacion, imagen_url: canvasRef.current?.toDataURL('image/png') || '', elementos_json: elementos });
+    await onSaveTarea?.({ titulo: tituloTarea, tipo: tipoTarea, subtipo, objetivos, tiempo, reglas_provocacion: provocacion, imagen_url: canvasRef.current?.toDataURL('image/png') || '', elementos_json: elementos });
     ping('Guardada en Tareas');
   }
 
@@ -319,7 +318,7 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
 
       {aviso && <div style={{ padding: '6px 12px', borderRadius: 8, background: '#E5F1EC', color: '#1F5143', fontSize: 12, fontWeight: 700 }}>{aviso}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 12, alignItems: 'start' }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(270px, 310px)", gap: 12, alignItems: "start" }}>
         <div className="tgr-card" style={{ padding: 10, overflow: 'hidden' }}>
           <canvas ref={canvasRef} width={820} height={470} onPointerDown={down} onPointerMove={move} onPointerUp={up} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, transform: `scale(${escala})`, touchAction: 'none', cursor: 'crosshair' }} />
         </div>
@@ -350,28 +349,25 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
 
           <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
             <strong style={{ fontSize: 12.5 }}>Elementos y figuras</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('balon')}><CircleDot size={12.5} /> + Balón</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('porteria')}><Goal size={12.5} /> + Portería</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('flecha')}><MoveUpRight size={12.5} /> + Flecha / Línea</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('circulo')}><Circle size={12.5} /> + Círculo</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('rectangulo')}><Square size={12.5} /> + Espacio / Rect.</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('jugador_lesionado')}><HeartCrack size={12.5} /> + Jugador lesionado</button>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('balon')}><CircleDot size={12.5} /> + Balón</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('porteria')}><Goal size={12.5} /> + Portería</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('flecha')}><MoveUpRight size={12.5} /> + Flecha / Línea</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('circulo')}><Circle size={12.5} /> + Círculo</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('rectangulo')}><Square size={12.5} /> + Espacio / Rect.</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('jugador_lesionado')}><HeartCrack size={12.5} /> + Jugador lesionado</button>
             </div>
           </div>
 
           <form onSubmit={guardarTarea} className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
             <strong style={{ fontSize: 12.5 }}>Guardar en Tareas</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-              <select value={tipoTarea} onChange={(e) => setTipoTarea(e.target.value)} style={{ padding: '5px 6px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }}><option>Juego posición</option><option>Rondo / Posesión</option><option>Transición</option><option>ABP</option></select>
-              <select value={subtipo} onChange={(e) => setSubtipo(e.target.value)} style={{ padding: '5px 6px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }}><option>Ataque organizado</option><option>Presión tras pérdida</option><option>Bloque bajo</option></select>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+              <select value={tipoTarea} onChange={(e) => setTipoTarea(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 6px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11 }}><option>Juego posición</option><option>Rondo / Posesión</option><option>Transición</option><option>ABP</option></select>
+              <select value={subtipo} onChange={(e) => setSubtipo(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 6px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11 }}><option>Ataque organizado</option><option>Presión tras pérdida</option><option>Bloque bajo</option></select>
             </div>
-            <input value={objetivos} onChange={(e) => setObjetivos(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-              <input value={tiempo} onChange={(e) => setTiempo(e.target.value)} style={{ padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
-              <input value={series} onChange={(e) => setSeries(e.target.value)} style={{ padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
-            </div>
-            <input value={provocacion} onChange={(e) => setProvocacion(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
+            <input value={objetivos} onChange={(e) => setObjetivos(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 8px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }} />
+            <input value={tiempo} onChange={(e) => setTiempo(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 8px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }} />
+            <input value={provocacion} onChange={(e) => setProvocacion(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 8px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }} />
             <button type="submit" className="tgr-btn tgr-btn-primary" style={{ padding: '6px 10px', fontSize: 11.5, justifyContent: 'center' }}><BookmarkCheck size={12.5} /> Guardar en Tareas</button>
           </form>
         </div>
