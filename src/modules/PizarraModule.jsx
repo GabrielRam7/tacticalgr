@@ -191,10 +191,41 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     img.src = cropImg;
   }
 
+  function abrirRecorte(src) {
+    if (!src) return;
+    setCropImg(String(src));
+    setCropZoom(1.15);
+    setCropX(0);
+    setCropY(0);
+  }
+
+  function confirmarRecorte() {
+    if (!cropImg) return;
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement("canvas");
+      out.width = 240;
+      out.height = 240;
+      const g = out.getContext("2d");
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(0, 0, 240, 240);
+      const base = Math.max(240 / img.width, 240 / img.height) * cropZoom;
+      const dw = img.width * base;
+      const dh = img.height * base;
+      g.drawImage(img, 120 - dw / 2 + cropX, 120 - dh / 2 + cropY, dw, dh);
+      setFoto(out.toDataURL("image/png"));
+      setCropImg("");
+      ping("Foto recortada lista");
+    };
+    img.src = cropImg;
+  }
+
   function leerFoto(file) {
     if (!file) return;
     const rd = new FileReader();
-    rd.onload = () => abrirRecorte(String(rd.result || ""));
+    rd.onload = () => {
+      if (rd.result) abrirRecorte(String(rd.result));
+    };
     rd.readAsDataURL(file);
   }
 
@@ -496,7 +527,7 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <button type="button" className="tgr-btn" style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => fileRef.current?.click()}>Cargar foto</button>
                 <span style={{ fontSize: 9.5, color: "#46635B" }}>También puedes pegar (Cmd/Ctrl+V)</span>
-                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => leerFoto(e.target.files?.[0])} />
+                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { const f = e.target.files && e.target.files[0]; leerFoto(f); e.target.value = ""; }} />
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 62px", gap: 6 }}>
