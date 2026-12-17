@@ -72,7 +72,97 @@ function CamisetaShape({ fill, stroke }) {
   );
 }
 
+function SiluetaJugadorShape({ fill, stroke }) {
+  return (
+    <Group>
+      <Circle cx={0} cy={-12} r={5.5} fill={fill} stroke={stroke} strokeWidth={1.8} />
+      <Shape
+        sceneFunc={(context, shape) => {
+          context.beginPath();
+          context.moveTo(-11, 14);
+          context.quadraticCurveTo(-11, -3, 0, -4);
+          context.quadraticCurveTo(11, -3, 11, 14);
+          context.closePath();
+          context.fillStrokeShape(shape);
+        }}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={1.8}
+      />
+    </Group>
+  );
+}
+
+function BalonRealistaShape({ stroke }) {
+  return (
+    <Group>
+      <Circle radius={10} fill="#FFFFFF" stroke={stroke} strokeWidth={2} />
+      <RegularPolygon sides={5} radius={4.2} fill="#1A2421" stroke={stroke} strokeWidth={0.8} />
+      {[0, 72, 144, 216, 288].map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        const x1 = Math.cos(rad) * 4.2;
+        const y1 = Math.sin(rad) * 4.2;
+        const x2 = Math.cos(rad) * 9.5;
+        const y2 = Math.sin(rad) * 9.5;
+        return <Line key={deg} points={[x1, y1, x2, y2]} stroke="#1A2421" strokeWidth={1.3} />;
+      })}
+    </Group>
+  );
+}
+
+function ArcoDetalle({ x, y, width, height, side = 'right', stroke }) {
+  const isRight = side === 'right';
+  const netLines = [];
+  const step = 7;
+  for (let py = y + step; py < y + height; py += step) {
+    netLines.push(
+      <Line
+        key={`h-${side}-${py}`}
+        points={[x, py, x + width, py]}
+        stroke={stroke}
+        strokeWidth={0.8}
+        opacity={0.55}
+      />
+    );
+  }
+  const xStep = width / 2;
+  for (let i = 1; i <= 2; i++) {
+    const px = x + xStep * i;
+    netLines.push(
+      <Line
+        key={`v-${side}-${i}`}
+        points={[px, y, px, y + height]}
+        stroke={stroke}
+        strokeWidth={0.8}
+        opacity={0.55}
+      />
+    );
+  }
+  const mouthX = isRight ? x : x + width;
+  return (
+    <Group>
+      <Rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill="rgba(255, 255, 255, 0.35)"
+        stroke={stroke}
+        strokeWidth={2.5}
+      />
+      {netLines}
+      <Line points={[mouthX, y, mouthX, y + height]} stroke={stroke} strokeWidth={3.2} />
+    </Group>
+  );
+}
+
 function EquipamientoGraphic({ tipo, stroke }) {
+  if (tipo === 'silueta') {
+    return <SiluetaJugadorShape fill="#3B7A6A" stroke={stroke} />;
+  }
+  if (tipo === 'balon') {
+    return <BalonRealistaShape stroke={stroke} />;
+  }
   if (tipo === 'cono') {
     return (
       <Group>
@@ -108,14 +198,7 @@ function EquipamientoGraphic({ tipo, stroke }) {
     );
   }
   if (tipo === 'porteria') {
-    return (
-      <Group>
-        <Rect x={-16} y={-10} width={32} height={20} stroke={stroke} strokeWidth={2.5} fill="rgba(255,255,255,0.65)" />
-        <Line points={[-8, -10, -8, 10]} stroke={stroke} strokeWidth={1} dash={[2, 2]} />
-        <Line points={[0, -10, 0, 10]} stroke={stroke} strokeWidth={1} dash={[2, 2]} />
-        <Line points={[8, -10, 8, 10]} stroke={stroke} strokeWidth={1} dash={[2, 2]} />
-      </Group>
-    );
+    return <ArcoDetalle x={-16} y={-11} width={32} height={22} side="right" stroke={stroke} />;
   }
   if (tipo === 'escalera') {
     return (
@@ -127,12 +210,7 @@ function EquipamientoGraphic({ tipo, stroke }) {
       </Group>
     );
   }
-  return (
-    <Group>
-      <Circle radius={8} fill="#FFFFFF" stroke={stroke} strokeWidth={2} />
-      <Circle radius={3} fill={stroke} />
-    </Group>
-  );
+  return <BalonRealistaShape stroke={stroke} />;
 }
 
 export default function PizarraTareasModule({
@@ -156,13 +234,15 @@ export default function PizarraTareasModule({
   const [formaJugador, setFormaJugador] = useState('circulo');
   const [mostrarTextoInterior, setMostrarTextoInterior] = useState('funcion');
   const [mostrarNombreDebajo, setMostrarNombreDebajo] = useState(false);
-  const [colorCampo, setColorCampo] = useState('#2C5E53');
+  const [colorCampo, setColorCampo] = useState('#235347');
   const [colorPortero, setColorPortero] = useState('#D97706');
 
   const [herramienta, setHerramienta] = useState('mover');
   const [estiloLinea, setEstiloLinea] = useState('continua');
   const [conFlechaLinea, setConFlechaLinea] = useState(false);
   const [rellenarFigura, setRellenarFigura] = useState(true);
+
+  const [selectedRef, setSelectedRef] = useState(null); // { kind: 'ficha' | 'equip' | 'trazo', id }
 
   const [equipoSeleccionadoId, setEquipoSeleccionadoId] = useState('');
   const [quickNombre, setQuickNombre] = useState('');
@@ -212,9 +292,9 @@ export default function PizarraTareasModule({
   const isPrint = estiloTablero === 'blanco_impresion';
   const stageW = 640;
   const stageH = 420;
-  const lineColor = isPrint ? '#111111' : '#2C5E53';
-  const fieldBg = isPrint ? '#FFFFFF' : '#F5F7F6';
-  const fillTint = isPrint ? 'rgba(0,0,0,0.12)' : 'rgba(165, 206, 194, 0.35)';
+  const lineColor = isPrint ? '#111111' : '#235347';
+  const fieldBg = isPrint ? '#FFFFFF' : '#F6F9F8';
+  const fillTint = isPrint ? 'rgba(0,0,0,0.12)' : 'rgba(203, 229, 221, 0.45)';
 
   const jugadoresDelEquipo = useMemo(() => {
     if (!equipoSeleccionadoId) return jugadores;
@@ -262,7 +342,28 @@ export default function PizarraTareasModule({
   function handleLimpiarTodo() {
     commitState([], [], []);
     setKeyframes([]);
+    setSelectedRef(null);
     setDraft(null);
+  }
+
+  function handleRotarSeleccionado(deltaDeg = 15) {
+    if (!selectedRef) return;
+    if (selectedRef.kind === 'ficha') {
+      const next = fichas.map((f) =>
+        f.id === selectedRef.id ? { ...f, rotation: ((f.rotation || 0) + deltaDeg) % 360 } : f
+      );
+      commitState(next, equipamiento, trazos);
+    } else if (selectedRef.kind === 'equip') {
+      const next = equipamiento.map((eq) =>
+        eq.id === selectedRef.id ? { ...eq, rotation: ((eq.rotation || 0) + deltaDeg) % 360 } : eq
+      );
+      commitState(fichas, next, trazos);
+    } else if (selectedRef.kind === 'trazo') {
+      const next = trazos.map((tr) =>
+        tr.id === selectedRef.id ? { ...tr, rotation: ((tr.rotation || 0) + deltaDeg) % 360 } : tr
+      );
+      commitState(fichas, equipamiento, next);
+    }
   }
 
   function buildFicha({ nombre, funcion, dorsal, idxOffset = 0 }) {
@@ -272,6 +373,7 @@ export default function PizarraTareasModule({
       id: `ficha-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       x: 150 + ((fichas.length + idxOffset) % 7) * 62,
       y: 125 + ((fichas.length + idxOffset) % 4) * 65,
+      rotation: 0,
       nombre: (nombre || '').toUpperCase().trim(),
       funcion: funcClean,
       dorsal: dorsal !== undefined && dorsal !== null ? String(dorsal) : '',
@@ -281,12 +383,9 @@ export default function PizarraTareasModule({
 
   function handleAddQuickJugador(e) {
     e.preventDefault();
-    const f = buildFicha({
-      nombre: quickNombre,
-      funcion: quickFuncion,
-      dorsal: quickDorsal,
-    });
+    const f = buildFicha({ nombre: quickNombre, funcion: quickFuncion, dorsal: quickDorsal });
     commitState([...fichas, f], equipamiento, trazos);
+    setSelectedRef({ kind: 'ficha', id: f.id });
     setQuickNombre('');
     setQuickDorsal('');
   }
@@ -298,6 +397,7 @@ export default function PizarraTareasModule({
       dorsal: jug.dorsal ?? '',
     });
     commitState([...fichas, f], equipamiento, trazos);
+    setSelectedRef({ kind: 'ficha', id: f.id });
   }
 
   function handleImportarEquipoCompleto() {
@@ -319,8 +419,10 @@ export default function PizarraTareasModule({
       tipo,
       x: 130 + (equipamiento.length % 6) * 75,
       y: 110 + (equipamiento.length % 3) * 85,
+      rotation: 0,
     };
     commitState(fichas, [...equipamiento, item], trazos);
+    setSelectedRef({ kind: 'equip', id: item.id });
   }
 
   function getPointerPos(e) {
@@ -359,9 +461,11 @@ export default function PizarraTareasModule({
     const newTrazo = {
       id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       ...draft,
+      rotation: 0,
       color: lineColor,
     };
     commitState(fichas, equipamiento, [...trazos, newTrazo]);
+    setSelectedRef({ kind: 'trazo', id: newTrazo.id });
   }
 
   function describeDraftSize(d) {
@@ -381,6 +485,7 @@ export default function PizarraTareasModule({
   }
 
   function borrarElementoPorId(kind, id) {
+    if (selectedRef?.kind === kind && selectedRef?.id === id) setSelectedRef(null);
     if (kind === 'ficha') {
       commitState(fichas.filter((f) => f.id !== id), equipamiento, trazos);
     } else if (kind === 'equip') {
@@ -551,14 +656,20 @@ export default function PizarraTareasModule({
   }
 
   function renderCampoLineas() {
-    if (vistaCampo === 'sin_lineas') return null;
-
-    const padX = 24;
+    const padX = 28;
     const padY = 24;
     const w = stageW - padX * 2;
     const h = stageH - padY * 2;
     const midX = stageW / 2;
     const midY = stageH / 2;
+
+    if (vistaCampo === 'sin_lineas') {
+      return (
+        <Group>
+          <Rect x={padX} y={padY} width={w} height={h} stroke={lineColor} strokeWidth={2.4} />
+        </Group>
+      );
+    }
 
     if (vistaCampo === 'medio_campo') {
       return (
@@ -568,26 +679,7 @@ export default function PizarraTareasModule({
           <Circle x={padX} y={midY} radius={68} stroke={lineColor} strokeWidth={2} />
           <Rect x={stageW - padX - 96} y={midY - 90} width={96} height={180} stroke={lineColor} strokeWidth={1.8} />
           <Rect x={stageW - padX - 36} y={midY - 46} width={36} height={92} stroke={lineColor} strokeWidth={1.6} />
-          <Rect x={stageW - padX} y={midY - 28} width={12} height={56} stroke={lineColor} strokeWidth={2.4} fill="rgba(44,94,83,0.14)" />
-        </Group>
-      );
-    }
-
-    if (vistaCampo === 'tercio_def' || vistaCampo === 'tercio_med' || vistaCampo === 'tercio_ata') {
-      const label =
-        vistaCampo === 'tercio_def'
-          ? 'TERCIO DEFENSIVO'
-          : vistaCampo === 'tercio_med'
-          ? 'TERCIO MEDIO'
-          : 'TERCIO DE ATAQUE';
-      return (
-        <Group>
-          <Rect x={padX} y={padY} width={w} height={h} stroke={lineColor} strokeWidth={2.2} />
-          <Rect x={padX} y={midY - 85} width={92} height={170} stroke={lineColor} strokeWidth={1.8} />
-          <Rect x={stageW - padX - 92} y={midY - 85} width={92} height={170} stroke={lineColor} strokeWidth={1.8} />
-          <Rect x={padX - 12} y={midY - 26} width={12} height={52} stroke={lineColor} strokeWidth={2.4} fill="rgba(44,94,83,0.14)" />
-          <Rect x={stageW - padX} y={midY - 26} width={12} height={52} stroke={lineColor} strokeWidth={2.4} fill="rgba(44,94,83,0.14)" />
-          <Text x={midX - 65} y={padY + 8} text={label} fontSize={11} fontStyle="bold" fill={lineColor} />
+          <ArcoDetalle x={stageW - padX} y={midY - 28} width={16} height={56} side="right" stroke={lineColor} />
         </Group>
       );
     }
@@ -601,11 +693,11 @@ export default function PizarraTareasModule({
 
         <Rect x={padX} y={midY - 86} width={88} height={172} stroke={lineColor} strokeWidth={1.8} />
         <Rect x={padX} y={midY - 44} width={32} height={88} stroke={lineColor} strokeWidth={1.6} />
-        <Rect x={padX - 12} y={midY - 26} width={12} height={52} stroke={lineColor} strokeWidth={2.4} fill="rgba(44,94,83,0.14)" />
+        <ArcoDetalle x={padX - 16} y={midY - 26} width={16} height={52} side="left" stroke={lineColor} />
 
         <Rect x={stageW - padX - 88} y={midY - 86} width={88} height={172} stroke={lineColor} strokeWidth={1.8} />
         <Rect x={stageW - padX - 32} y={midY - 44} width={32} height={88} stroke={lineColor} strokeWidth={1.6} />
-        <Rect x={stageW - padX} y={midY - 26} width={12} height={52} stroke={lineColor} strokeWidth={2.4} fill="rgba(44,94,83,0.14)" />
+        <ArcoDetalle x={stageW - padX} y={midY - 26} width={16} height={52} side="right" stroke={lineColor} />
       </Group>
     );
   }
@@ -615,25 +707,33 @@ export default function PizarraTareasModule({
     const stroke = tr.color || lineColor;
     const dash = tr.estiloLinea === 'segmentada' ? [8, 6] : undefined;
     const fill = tr.rellenarFigura ? fillTint : undefined;
+    const isSel = selectedRef?.kind === 'trazo' && selectedRef?.id === tr.id;
 
-    const onSelectErase = () => {
+    const handleClickTrazo = () => {
       if (herramienta === 'borrador') {
         borrarElementoPorId('trazo', tr.id);
+      } else {
+        setSelectedRef({ kind: 'trazo', id: tr.id });
       }
+    };
+
+    const common = {
+      key: tr.id,
+      rotation: tr.rotation || 0,
+      stroke: isSel ? '#0D6EFD' : stroke,
+      strokeWidth: isSel ? 3 : 2.5,
+      onClick: handleClickTrazo,
+      onTap: handleClickTrazo,
     };
 
     if (tr.kind === 'pase') {
       return (
         <Arrow
-          key={tr.id}
+          {...common}
           points={[x0, y0, x1, y1]}
-          stroke={stroke}
-          fill={stroke}
-          strokeWidth={2.5}
+          fill={isSel ? '#0D6EFD' : stroke}
           pointerLength={9}
           pointerWidth={9}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
         />
       );
     }
@@ -642,104 +742,44 @@ export default function PizarraTareasModule({
       if (tr.conFlechaLinea) {
         return (
           <Arrow
-            key={tr.id}
+            {...common}
             points={[x0, y0, x1, y1]}
-            stroke={stroke}
-            fill={stroke}
-            strokeWidth={2.5}
             dash={dash}
+            fill={isSel ? '#0D6EFD' : stroke}
             pointerLength={9}
             pointerWidth={9}
-            onClick={onSelectErase}
-            onTap={onSelectErase}
           />
         );
       }
-      return (
-        <Line
-          key={tr.id}
-          points={[x0, y0, x1, y1]}
-          stroke={stroke}
-          strokeWidth={2.5}
-          dash={dash}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
-        />
-      );
+      return <Line {...common} points={[x0, y0, x1, y1]} dash={dash} />;
     }
 
     if (tr.kind === 'circulo') {
       const r = Math.max(10, Math.round(Math.hypot(x1 - x0, y1 - y0)));
-      return (
-        <Circle
-          key={tr.id}
-          x={x0}
-          y={y0}
-          radius={r}
-          stroke={stroke}
-          strokeWidth={2.2}
-          fill={fill}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
-        />
-      );
+      return <Circle {...common} x={x0} y={y0} radius={r} fill={fill} />;
     }
 
     if (tr.kind === 'triangulo') {
       const r = Math.max(14, Math.round(Math.hypot(x1 - x0, y1 - y0)));
-      return (
-        <RegularPolygon
-          key={tr.id}
-          x={x0}
-          y={y0}
-          sides={3}
-          radius={r}
-          stroke={stroke}
-          strokeWidth={2.2}
-          fill={fill}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
-        />
-      );
+      return <RegularPolygon {...common} x={x0} y={y0} sides={3} radius={r} fill={fill} />;
     }
 
     if (tr.kind === 'cuadrado') {
       const lado = Math.max(16, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
       const rx = x1 >= x0 ? x0 : x0 - lado;
       const ry = y1 >= y0 ? y0 : y0 - lado;
-      return (
-        <Rect
-          key={tr.id}
-          x={rx}
-          y={ry}
-          width={lado}
-          height={lado}
-          stroke={stroke}
-          strokeWidth={2.2}
-          fill={fill}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
-        />
-      );
+      return <Rect {...common} x={rx} y={ry} width={lado} height={lado} fill={fill} />;
     }
 
     if (tr.kind === 'rectangulo') {
-      const rx = Math.min(x0, x1);
-      const ry = Math.min(y0, y1);
-      const rw = Math.max(16, Math.abs(x1 - x0));
-      const rh = Math.max(12, Math.abs(y1 - y0));
       return (
         <Rect
-          key={tr.id}
-          x={rx}
-          y={ry}
-          width={rw}
-          height={rh}
-          stroke={stroke}
-          strokeWidth={2.2}
+          {...common}
+          x={Math.min(x0, x1)}
+          y={Math.min(y0, y1)}
+          width={Math.max(16, Math.abs(x1 - x0))}
+          height={Math.max(12, Math.abs(y1 - y0))}
           fill={fill}
-          onClick={onSelectErase}
-          onTap={onSelectErase}
         />
       );
     }
@@ -754,30 +794,11 @@ export default function PizarraTareasModule({
     const fill = draft.rellenarFigura ? fillTint : undefined;
 
     if (draft.kind === 'pase') {
-      return (
-        <Arrow
-          points={[x0, y0, x1, y1]}
-          stroke={lineColor}
-          fill={lineColor}
-          strokeWidth={2.5}
-          pointerLength={9}
-          pointerWidth={9}
-        />
-      );
+      return <Arrow points={[x0, y0, x1, y1]} stroke={lineColor} fill={lineColor} strokeWidth={2.5} pointerLength={9} pointerWidth={9} />;
     }
     if (draft.kind === 'linea') {
       if (draft.conFlechaLinea) {
-        return (
-          <Arrow
-            points={[x0, y0, x1, y1]}
-            stroke={lineColor}
-            fill={lineColor}
-            strokeWidth={2.5}
-            dash={dash}
-            pointerLength={9}
-            pointerWidth={9}
-          />
-        );
+        return <Arrow points={[x0, y0, x1, y1]} stroke={lineColor} fill={lineColor} strokeWidth={2.5} dash={dash} pointerLength={9} pointerWidth={9} />;
       }
       return <Line points={[x0, y0, x1, y1]} stroke={lineColor} strokeWidth={2.5} dash={dash} />;
     }
@@ -824,11 +845,11 @@ export default function PizarraTareasModule({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LayoutGrid size={20} color="#2C5E53" />
+          <LayoutGrid size={20} color="#235347" />
           <div>
-            <h1 style={{ margin: 0, fontSize: 18 }}>Pizarra Táctica y Base de Tareas</h1>
-            <p style={{ margin: 0, fontSize: 12, color: '#38574F' }}>
-              Cancha limpia con porterías, fichas circulares o camiseta, figuras con medida en vivo y guardado en Tareas
+            <h1 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Pizarra Táctica y Base de Tareas</h1>
+            <p style={{ margin: 0, fontSize: 12.5, color: '#436159' }}>
+              Arcos detallados, campo delimitado, silueta, balón realista, rotación y guardado en Tareas
             </p>
           </div>
         </div>
@@ -858,7 +879,7 @@ export default function PizarraTareasModule({
               value={tituloPizarra}
               onChange={(e) => setTituloPizarra(e.target.value)}
               placeholder="Nombre de la pizarra / tarea"
-              style={{ padding: '7px 10px', borderRadius: 8, minWidth: 170 }}
+              style={{ padding: '7px 10px', borderRadius: 8, minWidth: 165 }}
             />
 
             <select
@@ -866,12 +887,9 @@ export default function PizarraTareasModule({
               onChange={(e) => setVistaCampo(e.target.value)}
               style={{ padding: '7px 10px', borderRadius: 8 }}
             >
-              <option value="completa">Cancha completa (con porterías)</option>
-              <option value="medio_campo">Medio campo</option>
-              <option value="tercio_def">Tercio defensivo</option>
-              <option value="tercio_med">Tercio medio</option>
-              <option value="tercio_ata">Tercio de ataque</option>
-              <option value="sin_lineas">Campo sin líneas</option>
+              <option value="completa">Campo completo</option>
+              <option value="medio_campo">Media cancha</option>
+              <option value="sin_lineas">Campo sin líneas (delimitado)</option>
             </select>
 
             <select
@@ -911,7 +929,7 @@ export default function PizarraTareasModule({
 
           <div className="tgr-card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             {[
-              ['mover', 'Mover'],
+              ['mover', 'Mover / Seleccionar'],
               ['pase', 'Pase (→)'],
               ['linea', 'Línea'],
               ['circulo', 'Círculo'],
@@ -930,6 +948,17 @@ export default function PizarraTareasModule({
                 {id === 'borrador' && <Eraser size={13} />} {lbl}
               </button>
             ))}
+
+            <button
+              type="button"
+              className="tgr-btn tgr-btn-soft"
+              style={{ padding: '6px 10px', fontSize: 12 }}
+              disabled={!selectedRef}
+              onClick={() => handleRotarSeleccionado(15)}
+              title="Rotar elemento seleccionado (+15°)"
+            >
+              <RotateCw size={13} /> Rotar elemento
+            </button>
 
             {herramienta === 'linea' && (
               <>
@@ -979,8 +1008,8 @@ export default function PizarraTareasModule({
                   marginLeft: 'auto',
                   padding: '4px 10px',
                   borderRadius: 6,
-                  background: '#D8ECE6',
-                  border: '1px solid #2C5E53',
+                  background: '#CBE5DD',
+                  border: '1px solid #235347',
                   fontSize: 12,
                   fontWeight: 700,
                 }}
@@ -1044,9 +1073,18 @@ export default function PizarraTareasModule({
               />
             </label>
 
-            <span style={{ borderLeft: '1px solid #8FA8A0', height: 20 }} />
+            <span style={{ borderLeft: '1px solid #8CA69E', height: 20 }} />
 
-            {[['cono','Cono'],['plato','Plato'],['pica','Pica'],['valla','Valla'],['porteria','Portería'],['escalera','Escalera'],['balon','Balón']].map(([t, lbl]) => (
+            {[
+              ['silueta', 'Silueta'],
+              ['balon', 'Balón'],
+              ['cono', 'Cono'],
+              ['plato', 'Plato'],
+              ['pica', 'Pica'],
+              ['valla', 'Valla'],
+              ['porteria', 'Arco/Portería'],
+              ['escalera', 'Escalera'],
+            ].map(([t, lbl]) => (
               <button
                 key={t}
                 type="button"
@@ -1083,7 +1121,7 @@ export default function PizarraTareasModule({
                 onTouchStart={handleStagePointerDown}
                 onTouchMove={handleStagePointerMove}
                 onTouchEnd={handleStagePointerUp}
-                style={{ border: `2px solid ${lineColor}`, borderRadius: 10, background: fieldBg }}
+                style={{ border: `2px solid ${lineColor}`, borderRadius: 12, background: fieldBg }}
               >
                 <Layer>
                   <Rect x={0} y={0} width={stageW} height={stageH} fill={fieldBg} />
@@ -1093,9 +1131,9 @@ export default function PizarraTareasModule({
                     [130, 290].map((cy) => (
                       <Rect
                         key={`ci-${cy}`}
-                        x={24}
+                        x={28}
                         y={cy - 22}
-                        width={stageW - 48}
+                        width={stageW - 56}
                         height={44}
                         fill={fillTint}
                         stroke={lineColor}
@@ -1107,9 +1145,9 @@ export default function PizarraTareasModule({
                     [64, 356].map((ce) => (
                       <Rect
                         key={`ce-${ce}`}
-                        x={24}
+                        x={28}
                         y={ce - 18}
-                        width={stageW - 48}
+                        width={stageW - 56}
                         height={36}
                         fill={fillTint}
                         stroke={lineColor}
@@ -1120,28 +1158,37 @@ export default function PizarraTareasModule({
                   {trazos.map(renderTrazo)}
                   {renderDraft()}
 
-                  {equipamiento.map((eq) => (
-                    <Group
-                      key={eq.id}
-                      x={eq.x}
-                      y={eq.y}
-                      draggable={herramienta === 'mover'}
-                      onClick={() => {
-                        if (herramienta === 'borrador') borrarElementoPorId('equip', eq.id);
-                      }}
-                      onTap={() => {
-                        if (herramienta === 'borrador') borrarElementoPorId('equip', eq.id);
-                      }}
-                      onDragEnd={(e) => {
-                        const next = equipamiento.map((item) =>
-                          item.id === eq.id ? { ...item, x: e.target.x(), y: e.target.y() } : item
-                        );
-                        setEquipamiento(next);
-                      }}
-                    >
-                      <EquipamientoGraphic tipo={eq.tipo} stroke={lineColor} />
-                    </Group>
-                  ))}
+                  {equipamiento.map((eq) => {
+                    const isSel = selectedRef?.kind === 'equip' && selectedRef?.id === eq.id;
+                    return (
+                      <Group
+                        key={eq.id}
+                        x={eq.x}
+                        y={eq.y}
+                        rotation={eq.rotation || 0}
+                        draggable={herramienta === 'mover'}
+                        onClick={() => {
+                          if (herramienta === 'borrador') borrarElementoPorId('equip', eq.id);
+                          else setSelectedRef({ kind: 'equip', id: eq.id });
+                        }}
+                        onTap={() => {
+                          if (herramienta === 'borrador') borrarElementoPorId('equip', eq.id);
+                          else setSelectedRef({ kind: 'equip', id: eq.id });
+                        }}
+                        onDragEnd={(e) => {
+                          const next = equipamiento.map((item) =>
+                            item.id === eq.id ? { ...item, x: e.target.x(), y: e.target.y() } : item
+                          );
+                          setEquipamiento(next);
+                        }}
+                      >
+                        {isSel && (
+                          <Circle radius={18} stroke="#0D6EFD" strokeWidth={1.6} dash={[4, 3]} />
+                        )}
+                        <EquipamientoGraphic tipo={eq.tipo} stroke={lineColor} />
+                      </Group>
+                    );
+                  })}
 
                   {fichas.map((f) => {
                     const isPor = (f.funcion || '').toUpperCase() === 'POR';
@@ -1151,18 +1198,22 @@ export default function PizarraTareasModule({
                         ? f.dorsal || f.funcion || ''
                         : f.funcion || f.dorsal || '';
                     const nombreUpper = (f.nombre || '').toUpperCase();
+                    const isSel = selectedRef?.kind === 'ficha' && selectedRef?.id === f.id;
 
                     return (
                       <Group
                         key={f.id}
                         x={f.x}
                         y={f.y}
+                        rotation={f.rotation || 0}
                         draggable={herramienta === 'mover'}
                         onClick={() => {
                           if (herramienta === 'borrador') borrarElementoPorId('ficha', f.id);
+                          else setSelectedRef({ kind: 'ficha', id: f.id });
                         }}
                         onTap={() => {
                           if (herramienta === 'borrador') borrarElementoPorId('ficha', f.id);
+                          else setSelectedRef({ kind: 'ficha', id: f.id });
                         }}
                         onDragEnd={(e) => {
                           const next = fichas.map((item) =>
@@ -1171,6 +1222,9 @@ export default function PizarraTareasModule({
                           setFichas(next);
                         }}
                       >
+                        {isSel && (
+                          <Circle radius={21} stroke="#0D6EFD" strokeWidth={2} dash={[4, 3]} />
+                        )}
                         {formaJugador === 'camiseta' ? (
                           <CamisetaShape fill={fillFicha} stroke="#FFFFFF" />
                         ) : (
@@ -1196,7 +1250,7 @@ export default function PizarraTareasModule({
                               width={72}
                               height={16}
                               fill="#FFFFFF"
-                              stroke="#13221F"
+                              stroke="#11221E"
                               strokeWidth={1.2}
                               cornerRadius={3}
                             />
@@ -1208,7 +1262,7 @@ export default function PizarraTareasModule({
                               align="center"
                               fontSize={9}
                               fontStyle="bold"
-                              fill="#13221F"
+                              fill="#11221E"
                             />
                           </Group>
                         )}
@@ -1257,7 +1311,7 @@ export default function PizarraTareasModule({
                 </button>
               </form>
 
-              <div style={{ borderTop: '1px solid #8FA8A0', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ borderTop: '1px solid #C4D4CE', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <label style={{ fontSize: 12, fontWeight: 700 }}>
                   Incorporar desde equipo:
                   <select
@@ -1313,7 +1367,7 @@ export default function PizarraTareasModule({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(19, 34, 31, 0.55)',
+            background: 'rgba(17, 34, 30, 0.55)',
             display: 'grid',
             placeItems: 'center',
             padding: 16,
@@ -1329,7 +1383,7 @@ export default function PizarraTareasModule({
               background: '#FFFFFF',
               borderRadius: 14,
               padding: 20,
-              border: '2px solid #2C5E53',
+              border: '2px solid #235347',
               display: 'flex',
               flexDirection: 'column',
               gap: 10,
@@ -1338,7 +1392,7 @@ export default function PizarraTareasModule({
             }}
           >
             <h3 style={{ margin: 0 }}>Guardar pizarra en base de Tareas</h3>
-            <p style={{ margin: 0, fontSize: 12, color: '#38574F' }}>
+            <p style={{ margin: 0, fontSize: 12, color: '#436159' }}>
               Completa los parámetros de la tarea antes de guardarla en <strong>Tareas</strong>.
             </p>
 
@@ -1464,7 +1518,7 @@ export default function PizarraTareasModule({
           </div>
 
           {tareas.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13, color: '#38574F' }}>
+            <p style={{ margin: 0, fontSize: 13, color: '#436159' }}>
               Aún no hay tareas guardadas. Usa «Guardar pizarra en Tareas» o «Nueva tarea».
             </p>
           ) : (
@@ -1476,8 +1530,8 @@ export default function PizarraTareasModule({
                   style={{
                     padding: 12,
                     borderRadius: 10,
-                    background: '#F5F7F6',
-                    border: '1px solid #8FA8A0',
+                    background: '#F6F9F8',
+                    border: '1px solid #C4D4CE',
                     display: 'flex',
                     flexWrap: 'wrap',
                     justifyContent: 'space-between',
@@ -1495,14 +1549,14 @@ export default function PizarraTareasModule({
                           objectFit: 'contain',
                           background: '#FFFFFF',
                           borderRadius: 8,
-                          border: '1px solid #8FA8A0',
+                          border: '1px solid #C4D4CE',
                           flexShrink: 0,
                         }}
                       />
                     )}
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 14 }}>{t.titulo}</div>
-                      <div style={{ fontSize: 12, color: '#2C5E53', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: '#235347', marginTop: 2 }}>
                         Tipo: <strong>{t.tipo_tarea}</strong>
                         {eq?.nombre ? ` · Equipo: ${eq.nombre}` : ''}
                       </div>
@@ -1546,7 +1600,7 @@ export default function PizarraTareasModule({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(19, 34, 31, 0.5)',
+            background: 'rgba(17, 34, 30, 0.5)',
             display: 'grid',
             placeItems: 'center',
             padding: 16,
@@ -1562,7 +1616,7 @@ export default function PizarraTareasModule({
               background: '#FFFFFF',
               borderRadius: 14,
               padding: 20,
-              border: '1px solid #2C5E53',
+              border: '1px solid #235347',
               display: 'flex',
               flexDirection: 'column',
               gap: 10,

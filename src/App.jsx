@@ -231,6 +231,18 @@ export default function App() {
     await supabase.from('tareas').delete().eq('id', id);
   }
 
+  async function handleSaveSesion(payload) {
+    const tempId = payload.id || `local-ses-${Date.now()}`;
+    setSesiones((prev) => [{ ...payload, id: tempId }, ...prev]);
+    setStatusMsg("Hoja de sesión guardada");
+    if (!supabase) return;
+    const { data, error } = await supabase.from("sesiones").insert(payload).select().single();
+    if (!error && data) {
+      setSesiones((prev) => prev.map((s) => (s.id === tempId ? data : s)));
+      setStatusMsg("Hoja de sesión sincronizada en Supabase");
+    }
+  }
+
   async function handleSaveActividad(payload) {
     const tempId = payload.id || `local-${Date.now()}`;
     setActividades((prev) =>
@@ -338,7 +350,7 @@ export default function App() {
             sesiones={sesiones}
             onSaveActividad={handleSaveActividad}
             onDeleteActividad={handleDeleteActividad}
-            onOpenSesionEditor={(draft) => setSesionDraft(draft || {})}
+            onSaveSesion={handleSaveSesion}
           />
         )}
 
