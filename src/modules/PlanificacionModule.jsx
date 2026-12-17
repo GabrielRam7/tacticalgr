@@ -718,7 +718,7 @@ export default function PlanificacionModule({
                         <div
                           key={act.id}
                           onClick={(e) => { e.stopPropagation(); if (editable) { setSelectedDayIso(cell.iso); openEditActividad(act); } }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 6px', borderRadius: 6, background: '#D4EAE2', border: '1px solid #1F5143', fontSize: 11, fontWeight: 600, color: '#11221E', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 6px', borderRadius: 6, background: '#D4EAE2', border: '1px solid #1F5143', fontSize: 11, fontWeight: 600, color: '#11221E', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.25 }}
                         >
                           <ActividadIcon tipo={act.tipo_actividad} />
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
