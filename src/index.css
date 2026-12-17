@@ -199,3 +199,29 @@ main {
   max-width: calc(100% - 210px) !important;
   min-width: 0 !important;
 }
+
+
+/* Correccion tamano de iconos y alineacion del menu lateral - TacticalGR */
+aside svg,
+nav svg,
+.tgr-sidebar svg,
+[class*="sidebar"] svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+aside a,
+aside button,
+nav a,
+nav button,
+.tgr-sidebar a,
+.tgr-sidebar button {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-top: 0 !important;
+  margin-bottom: 4px !important;
+}
