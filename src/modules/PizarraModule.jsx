@@ -679,6 +679,94 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     ctx.restore();
   };
 
+  
+  React.useEffect(() => {
+    if (!modoDibujoTGR) return;
+    const canvas = typeof canvasRef !== "undefined" && canvasRef && canvasRef.current
+      ? canvasRef.current
+      : document.querySelector("canvas");
+    if (!canvas) return;
+
+    const getPt = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = canvas.width && rect.width ? canvas.width / rect.width : 1;
+      const sy = canvas.height && rect.height ? canvas.height / rect.height : 1;
+      return {
+        x: (e.clientX - rect.left) * sx,
+        y: (e.clientY - rect.top) * sy
+      };
+    };
+
+    const onDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pt = getPt(e);
+      trazoRefTGR.current = { tipo: modoDibujoTGR, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+    };
+
+    const onMove = (e) => {
+      if (!trazoRefTGR.current) return;
+      const pt = getPt(e);
+      trazoRefTGR.current = { ...trazoRefTGR.current, x2: pt.x, y2: pt.y };
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        if (typeof dibujarEscena === "function") dibujarEscena();
+        dibujarElementoTGR(ctx, {
+          tipo: trazoRefTGR.current.tipo,
+          x: trazoRefTGR.current.x1,
+          y: trazoRefTGR.current.y1,
+          x1: trazoRefTGR.current.x1,
+          y1: trazoRefTGR.current.y1,
+          x2: trazoRefTGR.current.x2,
+          y2: trazoRefTGR.current.y2,
+          radius: Math.max(12, Math.hypot(trazoRefTGR.current.x2 - trazoRefTGR.current.x1, trazoRefTGR.current.y2 - trazoRefTGR.current.y1) / 2),
+          width: Math.abs(trazoRefTGR.current.x2 - trazoRefTGR.current.x1),
+          height: Math.abs(trazoRefTGR.current.y2 - trazoRefTGR.current.y1)
+        }, true);
+      }
+    };
+
+    const onUp = (e) => {
+      const cur = trazoRefTGR.current;
+      trazoRefTGR.current = null;
+      if (!cur) return;
+      const pt = e && typeof e.clientX === "number" ? getPt(e) : { x: cur.x2, y: cur.y2 };
+      const dx = pt.x - cur.x1;
+      const dy = pt.y - cur.y1;
+      const dist = Math.hypot(dx, dy);
+      const colorActual = typeof colorTrazo !== "undefined" ? colorTrazo : undefined;
+
+      let nueva = null;
+      if (cur.tipo === "flecha") {
+        nueva = dist < 12
+          ? { id: Date.now() + Math.random(), tipo: "flecha", x: cur.x1, y: cur.y1, x1: cur.x1, y1: cur.y1, x2: cur.x1 + 95, y2: cur.y1 - 35, color: colorActual }
+          : { id: Date.now() + Math.random(), tipo: "flecha", x: cur.x1, y: cur.y1, x1: cur.x1, y1: cur.y1, x2: pt.x, y2: pt.y, color: colorActual };
+      } else if (cur.tipo === "circulo") {
+        const r = dist < 10 ? 38 : Math.max(16, dist / 2);
+        nueva = { id: Date.now() + Math.random(), tipo: "circulo", x: dist < 10 ? cur.x1 : (cur.x1 + pt.x) / 2, y: dist < 10 ? cur.y1 : (cur.y1 + pt.y) / 2, radius: r, r, color: colorActual };
+      } else if (cur.tipo === "rectangulo") {
+        const w = Math.abs(dx) < 12 ? 130 : Math.abs(dx);
+        const h = Math.abs(dy) < 12 ? 82 : Math.abs(dy);
+        nueva = { id: Date.now() + Math.random(), tipo: "rectangulo", x: Math.abs(dx) < 12 ? cur.x1 : Math.min(cur.x1, pt.x), y: Math.abs(dy) < 12 ? cur.y1 : Math.min(cur.y1, pt.y), width: w, height: h, w, h, color: colorActual };
+      }
+
+      if (nueva) {
+        if (typeof setFiguras === "function") setFiguras((prev) => [...prev, nueva]);
+        else if (typeof setElementos === "function") setElementos((prev) => [...prev, nueva]);
+      }
+      setModoDibujoTGR(null);
+    };
+
+    canvas.addEventListener("pointerdown", onDown, { capture: true });
+    window.addEventListener("pointermove", onMove, { capture: true });
+    window.addEventListener("pointerup", onUp, { capture: true });
+    return () => {
+      canvas.removeEventListener("pointerdown", onDown, { capture: true });
+      window.removeEventListener("pointermove", onMove, { capture: true });
+      window.removeEventListener("pointerup", onUp, { capture: true });
+    };
+  }, [modoDibujoTGR]);
+
   const manejarBotonElementoTGR = (tipo) => {
     if (["flecha", "circulo", "rectangulo"].includes(tipo)) {
       setModoDibujoTGR((prev) => (prev === tipo ? null : tipo));
