@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,6 +18,8 @@ import {
   ClipboardList,
   X,
   ImagePlus,
+  List,
+  LayoutGrid,
 } from 'lucide-react';
 
 const TIPOS_ACTIVIDAD = [
@@ -99,6 +101,7 @@ export default function PlanificacionModule({
 }) {
   const today = useMemo(() => new Date(), []);
   const todayIso = toIsoDate(today);
+  const calendarPrintRef = useRef(null);
 
   const [viewMode, setViewMode] = useState('mensual');
   const [cursorDate, setCursorDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -135,10 +138,12 @@ export default function PlanificacionModule({
 
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfModo, setPdfModo] = useState('rango');
+  const [pdfFormato, setPdfFormato] = useState('listado'); // 'listado' | 'calendario'
   const [pdfDesde, setPdfDesde] = useState(`${today.getFullYear()}-${pad2(today.getMonth() + 1)}-01`);
   const [pdfHasta, setPdfHasta] = useState(todayIso);
   const [pdfSesionId, setPdfSesionId] = useState('');
   const [pdfConfirmado, setPdfConfirmado] = useState(null);
+  const [calendarioImagenPdf, setCalendarioImagenPdf] = useState('');
 
   const year = cursorDate.getFullYear();
   const month = cursorDate.getMonth();
@@ -385,11 +390,89 @@ export default function PlanificacionModule({
     setPdfModalOpen(true);
   }
 
+  function capturarCalendarioComoImagen() {
+    const target = calendarPrintRef.current;
+    if (!target) {
+      setCalendarioImagenPdf('');
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const w = Math.max(600, Math.round(rect.width));
+    const h = Math.max(420, Math.round(rect.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#11221E';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(`TacticalGR — Calendario ${headerTitle}`, 16, 28);
+
+    const colW = (w - 32) / 7;
+    const headerY = 44;
+    DIAS_SEMANA_CORTOS.forEach((dia, idx) => {
+      const x = 16 + idx * colW;
+      ctx.fillStyle = '#E5F1EC';
+      ctx.fillRect(x + 2, headerY, colW - 4, 24);
+      ctx.fillStyle = '#11221E';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(dia, x + 10, headerY + 16);
+    });
+
+    const gridTop = headerY + 30;
+    const rowH = Math.max(66, (h - gridTop - 16) / 6);
+    monthCells.forEach((cell, i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 16 + col * colW + 2;
+      const y = gridTop + row * rowH + 2;
+      const cw = colW - 4;
+      const ch = rowH - 4;
+
+      ctx.fillStyle = cell.inCurrentMonth ? '#FFFFFF' : '#F0F4F2';
+      ctx.fillRect(x, y, cw, ch);
+      ctx.strokeStyle = cell.isToday ? '#1F5143' : '#C4D6D0';
+      ctx.lineWidth = cell.isToday ? 2 : 1;
+      ctx.strokeRect(x, y, cw, ch);
+
+      ctx.fillStyle = cell.inCurrentMonth ? '#11221E' : '#7A918B';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(String(cell.dayNum), x + 6, y + 14);
+
+      cell.items.slice(0, 2).forEach((act, idxAct) => {
+        const ay = y + 20 + idxAct * 16;
+        ctx.fillStyle = '#D4EAE2';
+        ctx.fillRect(x + 4, ay, cw - 8, 14);
+        ctx.fillStyle = '#11221E';
+        ctx.font = '10px sans-serif';
+        const txt = `${act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}${act.titulo || 'Actividad'}`.slice(0, 22);
+        ctx.fillText(txt, x + 7, ay + 10);
+      });
+    });
+
+    setCalendarioImagenPdf(canvas.toDataURL('image/png'));
+  }
+
   function ejecutarImpresionPdf(e) {
     e.preventDefault();
+    if (pdfFormato === 'calendario') {
+      if (viewMode !== 'mensual') setViewMode('mensual');
+      setTimeout(() => {
+        capturarCalendarioComoImagen();
+        setPdfConfirmado({ modo: 'calendario', formato: 'calendario', actividades: actividadesFiltradas, sesion: null });
+        setPdfModalOpen(false);
+        setTimeout(() => window.print(), 140);
+      }, 60);
+      return;
+    }
+
     if (pdfModo === 'sesion') {
       const ses = sesiones.find((s) => String(s.id) === String(pdfSesionId)) || sesiones[0] || null;
-      setPdfConfirmado({ modo: 'sesion', sesion: ses, actividades: [] });
+      setPdfConfirmado({ modo: 'sesion', formato: 'listado', sesion: ses, actividades: [] });
     } else {
       const enRango = actividadesFiltradas.filter((a) => {
         if (!a.fecha) return false;
@@ -397,8 +480,9 @@ export default function PlanificacionModule({
         if (pdfHasta && a.fecha > pdfHasta) return false;
         return true;
       });
-      setPdfConfirmado({ modo: 'rango', desde: pdfDesde, hasta: pdfHasta, actividades: enRango, sesion: null });
+      setPdfConfirmado({ modo: 'rango', formato: 'listado', desde: pdfDesde, hasta: pdfHasta, actividades: enRango, sesion: null });
     }
+    setCalendarioImagenPdf('');
     setPdfModalOpen(false);
     setTimeout(() => window.print(), 120);
   }
@@ -595,7 +679,7 @@ export default function PlanificacionModule({
       )}
 
       {viewMode === 'mensual' && (
-        <div className="tgr-card no-print" style={{ overflowX: 'auto', width: '100%' }}>
+        <div ref={calendarPrintRef} className="tgr-card no-print" style={{ overflowX: 'auto', width: '100%' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(112px, 1fr))', gap: 6, marginBottom: 6 }}>
             {DIAS_SEMANA_CORTOS.map((d) => (
               <div key={d} style={{ textAlign: 'center', fontWeight: 700, fontSize: 12, padding: '7px 4px', background: '#E5F1EC', borderRadius: 8, color: '#11221E' }}>{d}</div>
@@ -833,28 +917,56 @@ export default function PlanificacionModule({
 
       {pdfModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.55)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 80 }}>
-          <form onSubmit={ejecutarImpresionPdf} style={{ width: '100%', maxWidth: 460, background: '#FFFFFF', borderRadius: 14, padding: 20, border: '2px solid #1F5143', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form onSubmit={ejecutarImpresionPdf} style={{ width: '100%', maxWidth: 480, background: '#FFFFFF', borderRadius: 14, padding: 20, border: '2px solid #1F5143', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}>Exportar PDF Tamaño Carta</h3>
               <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setPdfModalOpen(false)}><X size={14} /></button>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className={`tgr-btn ${pdfModo === 'rango' ? 'tgr-btn-primary' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('rango')}>Rango de fechas</button>
-              <button type="button" className={`tgr-btn ${pdfModo === 'sesion' ? 'tgr-btn-primary' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('sesion')}>Solo una sesión</button>
-            </div>
-            {pdfModo === 'rango' ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <label style={{ fontSize: 12, fontWeight: 700 }}>Desde<input type="date" value={pdfDesde} onChange={(e) => setPdfDesde(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-                <label style={{ fontSize: 12, fontWeight: 700 }}>Hasta<input type="date" value={pdfHasta} onChange={(e) => setPdfHasta(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+
+            <div style={{ fontSize: 12, fontWeight: 700 }}>
+              Formato de exportación
+              <div style={{ display: 'flex', gap: 8, marginTop: 5 }}>
+                <button
+                  type="button"
+                  className={`tgr-btn ${pdfFormato === 'listado' ? 'tgr-btn-primary' : ''}`}
+                  style={{ flex: 1 }}
+                  onClick={() => setPdfFormato('listado')}
+                >
+                  <List size={14} /> Como listado
+                </button>
+                <button
+                  type="button"
+                  className={`tgr-btn ${pdfFormato === 'calendario' ? 'tgr-btn-primary' : ''}`}
+                  style={{ flex: 1 }}
+                  onClick={() => setPdfFormato('calendario')}
+                >
+                  <LayoutGrid size={14} /> Imagen de calendario
+                </button>
               </div>
-            ) : (
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Selecciona la sesión
-                <select value={pdfSesionId} onChange={(e) => setPdfSesionId(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
-                  {sesiones.length === 0 ? <option value="">No hay sesiones guardadas</option> : sesiones.map((s) => <option key={s.id} value={s.id}>{s.fecha} — {s.titulo}</option>)}
-                </select>
-              </label>
+            </div>
+
+            {pdfFormato === 'listado' && (
+              <>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className={`tgr-btn ${pdfModo === 'rango' ? 'tgr-btn-soft' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('rango')}>Rango de fechas</button>
+                  <button type="button" className={`tgr-btn ${pdfModo === 'sesion' ? 'tgr-btn-soft' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('sesion')}>Solo una sesión</button>
+                </div>
+                {pdfModo === 'rango' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <label style={{ fontSize: 12, fontWeight: 700 }}>Desde<input type="date" value={pdfDesde} onChange={(e) => setPdfDesde(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+                    <label style={{ fontSize: 12, fontWeight: 700 }}>Hasta<input type="date" value={pdfHasta} onChange={(e) => setPdfHasta(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+                  </div>
+                ) : (
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Selecciona la sesión
+                    <select value={pdfSesionId} onChange={(e) => setPdfSesionId(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
+                      {sesiones.length === 0 ? <option value="">No hay sesiones guardadas</option> : sesiones.map((s) => <option key={s.id} value={s.id}>{s.fecha} — {s.titulo}</option>)}
+                    </select>
+                  </label>
+                )}
+              </>
             )}
+
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
               <button type="button" className="tgr-btn" onClick={() => setPdfModalOpen(false)}>Cancelar</button>
               <button type="submit" className="tgr-btn tgr-btn-primary">Generar PDF Carta</button>
@@ -864,7 +976,14 @@ export default function PlanificacionModule({
       )}
 
       <div className="pdf-report-sheet">
-        {pdfConfirmado?.modo === 'sesion' && pdfConfirmado.sesion ? (
+        {pdfConfirmado?.formato === 'calendario' && calendarioImagenPdf ? (
+          <div>
+            <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 16 }}>TacticalGR — Calendario ({headerTitle})</h2>
+            </div>
+            <img src={calendarioImagenPdf} alt="Calendario exportado" style={{ width: '100%', height: 'auto', borderRadius: 8 }} />
+          </div>
+        ) : pdfConfirmado?.modo === 'sesion' && pdfConfirmado.sesion ? (
           <div>
             <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>Hoja de Sesión — {pdfConfirmado.sesion.titulo}</h2>
@@ -886,7 +1005,7 @@ export default function PlanificacionModule({
           <div>
             <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>
-                TacticalGR — Planificación {pdfConfirmado?.modo === 'rango' ? `(${pdfConfirmado.desde || 'Inicio'} a ${pdfConfirmado.hasta || 'Fin'})` : `(${headerTitle})`}
+                TacticalGR — Listado de Planificación {pdfConfirmado?.modo === 'rango' ? `(${pdfConfirmado.desde || 'Inicio'} a ${pdfConfirmado.hasta || 'Fin'})` : `(${headerTitle})`}
               </h2>
               <div style={{ fontSize: 11 }}>Total actividades: {pdfItems.length}</div>
             </div>
