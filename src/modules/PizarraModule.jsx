@@ -5,43 +5,69 @@ import {
 } from 'lucide-react';
 
 const PALETA = ['#2563EB', '#0EA5E9', '#16A34A', '#EA580C', '#DC2626', '#111827'];
+const ESTILOS_CAMPO = [
+  { id: 'crema', fondo: '#F7F3E8', linea: '#6B7280', zona: 'rgba(37, 99, 235, 0.12)' },
+  { id: 'menta', fondo: '#E8F3EE', linea: '#1F5143', zona: 'rgba(15, 118, 110, 0.14)' },
+  { id: 'blanco', fondo: '#FFFFFF', linea: '#1F2937', zona: 'rgba(37, 99, 235, 0.10)' },
+];
 
-function nuevoElemento(tipo, x, y, extra = {}) {
+function elem(tipo, x, y, extra = {}) {
   return {
     id: `${tipo}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    tipo, x, y, x2: x + 95, y2: y - 40, w: 110, h: 72, r: 34,
+    tipo, x, y, x2: extra.x2 ?? x + 90, y2: extra.y2 ?? y - 35,
+    w: extra.w ?? 120, h: extra.h ?? 155, r: extra.r ?? 36,
     color: extra.color || '#DC2626', nombre: extra.nombre || '',
     dorsal: extra.dorsal || '', lesionado: Boolean(extra.lesionado),
-    ponchillo: false, punteada: Boolean(extra.punteada), foto: extra.foto || '',
+    ponchillo: Boolean(extra.ponchillo), punteada: Boolean(extra.punteada),
+    foto: extra.foto || '', badgePos: extra.badgePos || 'top-right',
   };
 }
+
+const INICIAL = [
+  elem('porteria', 96, 198, { color: '#4B5563' }),
+  elem('porteria', 700, 198, { color: '#4B5563' }),
+  elem('ficha', 186, 262, { color: '#16A34A', dorsal: '1' }),
+  elem('jugador', 256, 232, { color: '#2563EB', nombre: 'S. Sagredo', dorsal: '11' }),
+  elem('jugador', 268, 326, { color: '#2563EB', nombre: 'R. Tenorio', dorsal: '6' }),
+  elem('jugador', 376, 152, { color: '#2563EB', nombre: 'S. Sagredo', dorsal: '11', badgePos: 'top-right' }),
+  elem('balon', 416, 174, { color: '#111827' }),
+  elem('ficha', 428, 224, { color: '#DC2626', dorsal: '4' }),
+  elem('ficha', 412, 298, { color: '#DC2626', dorsal: '5' }),
+  elem('jugador', 494, 384, { color: '#2563EB', nombre: 'R. Tenorio', dorsal: '5', badgePos: 'top-right' }),
+  elem('jugador', 528, 196, { color: '#2563EB', nombre: 'R. Ramírez', dorsal: '8', badgePos: 'top-right' }),
+  elem('rectangulo', 480, 182, { color: '#2563EB', w: 118, h: 168 }),
+  elem('jugador', 522, 324, { color: '#2563EB', nombre: 'R. Ramírez', dorsal: '', lesionado: true }),
+  elem('ficha', 584, 114, { color: '#DC2626', dorsal: '2' }),
+  elem('ficha', 628, 256, { color: '#DC2626', dorsal: '5' }),
+  elem('ficha', 636, 398, { color: '#DC2626', dorsal: '3' }),
+  elem('ficha', 744, 260, { color: '#16A34A', dorsal: '1' }),
+  elem('flecha', 392, 145, { color: '#1F2937', x2: 505, y2: 185, punteada: true }),
+  elem('flecha', 552, 206, { color: '#DC2626', x2: 678, y2: 244, punteada: false }),
+];
 
 export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea }) {
   const canvasRef = useRef(null);
   const fileRef = useRef(null);
-  const [tituloTarea, setTituloTarea] = useState('Ataque posicional y Finalización - Ejercicio 1');
+  const [tituloTarea, setTituloTarea] = useState('Ataque posicional y Finalización — Ejercicio 1');
   const [escala, setEscala] = useState(1);
+  const [idxCampo, setIdxCampo] = useState(0);
   const [colorActivo, setColorActivo] = useState('#2563EB');
   const [modoTrazo, setModoTrazo] = useState(false);
   const [trazoTemp, setTrazoTemp] = useState(null);
-  const [elementos, setElementos] = useState(() => [
-    nuevoElemento('jugador', 285, 310, { color: '#2563EB', nombre: 'S. Sagredo', dorsal: '11' }),
-    nuevoElemento('jugador', 485, 215, { color: '#2563EB', nombre: 'R. Ramírez', dorsal: '8' }),
-    nuevoElemento('jugador', 510, 315, { color: '#2563EB', nombre: 'R. Tenorio', dorsal: '8' }),
-  ]);
-  const [selId, setSelId] = useState(null);
+  const [elementos, setElementos] = useState(INICIAL);
+  const [selId, setSelId] = useState('jugador-sel');
   const [drag, setDrag] = useState(null);
   const [equipoId, setEquipoId] = useState(equipos[0]?.id || '');
   const [foto, setFoto] = useState('');
-  const [nombre, setNombre] = useState('');
+  const [nombre, setNombre] = useState('R. Ramírez');
   const [dorsal, setDorsal] = useState('10');
   const [lesionado, setLesionado] = useState(false);
   const [tipoTarea, setTipoTarea] = useState('Juego posición');
   const [subtipo, setSubtipo] = useState('Ataque organizado');
-  const [objetivos, setObjetivos] = useState('');
+  const [objetivos, setObjetivos] = useState('Amplitud y finalización rápida');
   const [tiempo, setTiempo] = useState('15 min');
   const [series, setSeries] = useState('3 x 5 min');
-  const [provocacion, setProvocacion] = useState('');
+  const [provocacion, setProvocacion] = useState('3 pases antes de finalizar');
   const [aviso, setAviso] = useState('');
 
   useEffect(() => {
@@ -49,107 +75,108 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   }, [equipos, equipoId]);
 
   const selElem = useMemo(() => elementos.find((e) => e.id === selId) || null, [elementos, selId]);
-  const notificar = (m) => { setAviso(m); setTimeout(() => setAviso((p) => (p === m ? '' : p)), 2400); };
+  const ping = (m) => { setAviso(m); setTimeout(() => setAviso((p) => (p === m ? '' : p)), 2200); };
 
-  function cargarImagen(file) {
+  function leerFoto(file) {
     if (!file) return;
     const rd = new FileReader();
     rd.onload = () => setFoto(String(rd.result || ''));
     rd.readAsDataURL(file);
   }
 
-  function pegarImagen(e) {
-    const items = e.clipboardData?.items || [];
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type?.startsWith('image/')) {
-        const b = items[i].getAsFile();
-        if (b) { cargarImagen(b); notificar('Foto pegada'); }
+  function pegarFoto(e) {
+    const list = e.clipboardData?.items || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].type?.startsWith('image/')) {
+        const b = list[i].getAsFile();
+        if (b) { leerFoto(b); ping('Foto pegada'); }
       }
     }
   }
 
-  async function agregarJugadorCampo(forzarLesion = false) {
+  async function agregarJugador(forzarLesion = false) {
     const esLes = forzarLesion || lesionado;
     const nom = nombre.trim() || `Jugador ${elementos.filter((x) => x.tipo === 'jugador').length + 1}`;
     const dor = String(dorsal || '').trim();
     if (equipoId && typeof onSaveJugador === 'function') {
       try { await onSaveJugador({ equipo_id: equipoId, nombre: nom, dorsal: dor ? Number(dor) || dor : null, lesionado: esLes, foto_url: foto || null }); }
-      catch { notificar('Agregado al campo'); }
+      catch { ping('Agregado al campo'); }
     }
-    const n = nuevoElemento('jugador', 420, 220, { color: colorActivo, nombre: nom, dorsal: dor, lesionado: esLes, foto });
+    const n = elem('jugador', 440, 230, { color: colorActivo, nombre: nom, dorsal: dor, lesionado: esLes, foto, badgePos: 'top-right' });
     setElementos((p) => [...p, n]);
     setSelId(n.id);
-    setNombre('');
-    notificar(esLes ? 'Jugador lesionado agregado' : 'Jugador agregado al campo');
+    ping(esLes ? 'Jugador lesionado agregado' : 'Jugador agregado al campo');
   }
 
-  function insertarFigura(tipo) {
-    if (tipo === 'flecha') { setModoTrazo(true); setSelId(null); notificar('Arrastra sobre el campo para trazar'); return; }
-    if (tipo === 'jugador_lesionado') { return agregarJugadorCampo(true); }
-    const n = nuevoElemento(tipo, tipo === 'porteria' ? 145 : 410, 225, { color: colorActivo, punteada: tipo === 'flecha' });
+  function addFigura(tipo) {
+    if (tipo === 'flecha') { setModoTrazo(true); setSelId(null); ping('Arrastra en el campo para trazar'); return; }
+    if (tipo === 'jugador_lesionado') return agregarJugador(true);
+    const n = elem(tipo, tipo === 'porteria' ? 140 : 420, 225, { color: colorActivo });
     setElementos((p) => [...p, n]);
     setSelId(n.id);
   }
 
-  function aplicarColorSeleccion(col) {
+  function aplicarColor(col) {
     setColorActivo(col);
     if (selId) setElementos((p) => p.map((x) => (x.id === selId ? { ...x, color: col } : x)));
   }
 
-  function alternarPonchillo() {
+  function togglePonchillo() {
     if (!selId) return;
-    setElementos((p) => p.map((x) => (x.id === selId && x.tipo === 'jugador' ? { ...x, ponchillo: !x.ponchillo, color: !x.ponchillo ? '#16A34A' : colorActivo } : x)));
+    setElementos((p) => p.map((x) => (x.id === selId && (x.tipo === 'jugador' || x.tipo === 'ficha') ? { ...x, ponchillo: !x.ponchillo, color: !x.ponchillo ? '#16A34A' : colorActivo } : x)));
   }
 
-  function alternarLesionado() {
+  function toggleLesion() {
     if (!selId) return;
     setElementos((p) => p.map((x) => (x.id === selId && x.tipo === 'jugador' ? { ...x, lesionado: !x.lesionado } : x)));
   }
 
   function borrarTrazo() {
     const id = selElem?.tipo === 'flecha' ? selElem.id : [...elementos].reverse().find((x) => x.tipo === 'flecha')?.id;
-    if (!id) { notificar('Selecciona o traza una flecha/línea'); return; }
+    if (!id) { ping('Selecciona o traza una flecha'); return; }
     setElementos((p) => p.filter((x) => x.id !== id));
     if (selId === id) setSelId(null);
-    notificar('Trazo borrado');
+    ping('Trazo borrado');
   }
 
-  function eliminarSeleccionado() {
+  function eliminarSel() {
     if (!selId) return;
     setElementos((p) => p.filter((x) => x.id !== selId));
     setSelId(null);
   }
 
-  function ptCanvas(e) {
+  function coords(e) {
     const c = canvasRef.current;
     if (!c) return { x: 0, y: 0 };
     const r = c.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
   }
 
-  function onDown(e) {
-    const pt = ptCanvas(e);
+  function down(e) {
+    const pt = coords(e);
     if (modoTrazo) { setTrazoTemp({ x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y }); return; }
     const hit = [...elementos].reverse().find((x) => {
       if (x.tipo === 'flecha') return pt.x >= Math.min(x.x, x.x2) - 14 && pt.x <= Math.max(x.x, x.x2) + 14 && pt.y >= Math.min(x.y, x.y2) - 14 && pt.y <= Math.max(x.y, x.y2) + 14;
-      if (x.tipo === 'jugador' || x.tipo === 'balon' || x.tipo === 'circulo') return Math.hypot(pt.x - x.x, pt.y - x.y) <= (x.tipo === 'jugador' ? 25 : x.tipo === 'balon' ? 15 : x.r) + 6;
-      return pt.x >= x.x - 6 && pt.x <= x.x + x.w + 6 && pt.y >= x.y - 6 && pt.y <= x.y + x.h + 6;
+      if (x.tipo === 'rectangulo') return pt.x >= x.x - 8 && pt.x <= x.x + x.w + 8 && pt.y >= x.y - 8 && pt.y <= x.y + x.h + 8;
+      if (x.tipo === 'porteria') return pt.x >= x.x - 6 && pt.x <= x.x + 36 && pt.y >= x.y - 6 && pt.y <= x.y + 82;
+      const rad = x.tipo === 'jugador' ? 24 : x.tipo === 'ficha' ? 16 : x.tipo === 'balon' ? 14 : x.r;
+      return Math.hypot(pt.x - x.x, pt.y - x.y) <= rad + 6;
     });
     if (hit) { setSelId(hit.id); setDrag({ id: hit.id, ox: pt.x - hit.x, oy: pt.y - hit.y, ox2: (hit.x2 ?? hit.x) - pt.x, oy2: (hit.y2 ?? hit.y) - pt.y }); }
     else setSelId(null);
   }
 
-  function onMove(e) {
-    const pt = ptCanvas(e);
+  function move(e) {
+    const pt = coords(e);
     if (modoTrazo && trazoTemp) { setTrazoTemp((p) => ({ ...p, x2: pt.x, y2: pt.y })); return; }
     if (!drag) return;
     setElementos((p) => p.map((x) => (x.id !== drag.id ? x : x.tipo === 'flecha' ? { ...x, x: pt.x - drag.ox, y: pt.y - drag.oy, x2: pt.x + drag.ox2, y2: pt.y + drag.oy2 } : { ...x, x: pt.x - drag.ox, y: pt.y - drag.oy })));
   }
 
-  function onUp() {
+  function up() {
     if (modoTrazo && trazoTemp) {
       if (Math.hypot(trazoTemp.x2 - trazoTemp.x1, trazoTemp.y2 - trazoTemp.y1) > 8) {
-        const n = { id: `fl-${Date.now()}`, tipo: 'flecha', x: trazoTemp.x1, y: trazoTemp.y1, x2: trazoTemp.x2, y2: trazoTemp.y2, color: colorActivo, punteada: false };
+        const n = elem('flecha', trazoTemp.x1, trazoTemp.y1, { color: colorActivo, x2: trazoTemp.x2, y2: trazoTemp.y2, punteada: false });
         setElementos((p) => [...p, n]); setSelId(n.id);
       }
       setTrazoTemp(null); setModoTrazo(false);
@@ -160,150 +187,192 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   useEffect(() => {
     const c = canvasRef.current; const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const W = c.width, H = c.height;
+    const W = c.width, H = c.height, st = ESTILOS_CAMPO[idxCampo] || ESTILOS_CAMPO[0];
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#F7F3E8';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = st.fondo; ctx.fillRect(0, 0, W, H);
 
-    const mx = 46, my = 24, pw = W - mx * 2, ph = H - my * 2;
-    const midX = mx + pw / 2, cy = my + ph / 2;
-    ctx.strokeStyle = '#6B7280'; ctx.lineWidth = 2;
+    const mx = 42, my = 22, pw = W - mx * 2, ph = H - my * 2, midX = mx + pw / 2, cy = my + ph / 2;
+    ctx.strokeStyle = st.linea; ctx.lineWidth = 1.8;
     ctx.strokeRect(mx, my, pw, ph);
-
     ctx.beginPath(); ctx.moveTo(midX, my); ctx.lineTo(midX, my + ph); ctx.stroke();
     ctx.beginPath(); ctx.arc(midX, cy, 62, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#6B7280'; ctx.beginPath(); ctx.arc(midX, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = st.linea; ctx.beginPath(); ctx.arc(midX, cy, 3.2, 0, Math.PI * 2); ctx.fill();
 
     const agW = pw * 0.145, agH = ph * 0.62, agY = cy - agH / 2;
     const acW = pw * 0.055, acH = ph * 0.3, acY = cy - acH / 2;
-    ctx.strokeRect(mx, agY, agW, agH);
-    ctx.strokeRect(mx, acY, acW, acH);
-    ctx.strokeRect(mx + pw - agW, agY, agW, agH);
-    ctx.strokeRect(mx + pw - acW, acY, acW, acH);
+    ctx.strokeRect(mx, agY, agW, agH); ctx.strokeRect(mx, acY, acW, acH);
+    ctx.strokeRect(mx + pw - agW, agY, agW, agH); ctx.strokeRect(mx + pw - acW, acY, acW, acH);
+    ctx.strokeRect(mx - 16, cy - acH * 0.36, 16, acH * 0.72);
+    ctx.strokeRect(mx + pw, cy - acH * 0.36, 16, acH * 0.72);
 
-    ctx.strokeRect(mx - 18, cy - acH * 0.36, 18, acH * 0.72);
-    ctx.strokeRect(mx + pw, cy - acH * 0.36, 18, acH * 0.72);
+    ctx.beginPath(); ctx.arc(mx + agW * 0.68, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + pw - agW * 0.68, cy, 2.5, 0, Math.PI * 2); ctx.fill();
 
-    ctx.beginPath(); ctx.arc(mx + agW * 0.68, cy, 2.8, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(mx + pw - agW * 0.68, cy, 2.8, 0, Math.PI * 2); ctx.fill();
+    [[mx, my, 0, Math.PI / 2], [mx + pw, my, Math.PI / 2, Math.PI], [mx + pw, my + ph, Math.PI, Math.PI * 1.5], [mx, my + ph, Math.PI * 1.5, Math.PI * 2]].forEach(([x, y, a1, a2]) => {
+      ctx.beginPath(); ctx.arc(x, y, 11, a1, a2); ctx.stroke();
+    });
 
     const flecha = (x1, y1, x2, y2, col, act, dash) => {
-      ctx.save(); ctx.strokeStyle = act ? '#E11D48' : col; ctx.fillStyle = act ? '#E11D48' : col;
-      ctx.lineWidth = act ? 3 : 2.2;
-      if (dash) ctx.setLineDash([6, 6]);
+      ctx.save(); ctx.strokeStyle = act ? '#2563EB' : col; ctx.fillStyle = act ? '#2563EB' : col;
+      ctx.lineWidth = act ? 2.4 : 1.9;
+      if (dash) ctx.setLineDash([5, 5]);
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       ctx.setLineDash([]);
       const a = Math.atan2(y2 - y1, x2 - x1);
       ctx.beginPath(); ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - 10 * Math.cos(a - 0.5), y2 - 10 * Math.sin(a - 0.5));
-      ctx.lineTo(x2 - 10 * Math.cos(a + 0.5), y2 - 10 * Math.sin(a + 0.5));
+      ctx.lineTo(x2 - 9 * Math.cos(a - 0.5), y2 - 9 * Math.sin(a - 0.5));
+      ctx.lineTo(x2 - 9 * Math.cos(a + 0.5), y2 - 9 * Math.sin(a + 0.5));
       ctx.closePath(); ctx.fill(); ctx.restore();
     };
 
     elementos.forEach((el) => {
       const act = el.id === selId;
       if (el.tipo === 'flecha') return flecha(el.x, el.y, el.x2, el.y2, el.color, act, el.punteada);
-      if (el.tipo === 'circulo') { ctx.save(); ctx.strokeStyle = act ? '#E11D48' : el.color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(el.x, el.y, el.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return; }
-      if (el.tipo === 'rectangulo') { ctx.save(); ctx.strokeStyle = act ? '#E11D48' : el.color; ctx.fillStyle = 'rgba(37,99,235,0.08)'; ctx.lineWidth = 2.2; ctx.fillRect(el.x, el.y, el.w, el.h); ctx.strokeRect(el.x, el.y, el.w, el.h); ctx.restore(); return; }
-      if (el.tipo === 'porteria') { ctx.save(); ctx.strokeStyle = act ? '#E11D48' : '#374151'; ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 2.4; ctx.fillRect(el.x, el.y, 24, 62); ctx.strokeRect(el.x, el.y, 24, 62); ctx.restore(); return; }
-      if (el.tipo === 'balon') { ctx.save(); ctx.fillStyle = '#FFF'; ctx.strokeStyle = act ? '#E11D48' : '#111827'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(el.x, el.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); return; }
-      if (el.tipo === 'jugador') {
-        ctx.save(); ctx.beginPath(); ctx.arc(el.x, el.y, 19, 0, Math.PI * 2);
-        ctx.fillStyle = el.ponchillo ? '#16A34A' : el.color; ctx.fill();
-        ctx.lineWidth = act ? 3 : 2; ctx.strokeStyle = act ? '#E11D48' : '#FFF'; ctx.stroke();
-        ctx.fillStyle = '#FFF'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(el.dorsal || '•', el.x, el.y);
-        if (el.nombre) {
-          ctx.fillStyle = '#2563EB'; ctx.fillRect(el.x - 36, el.y + 22, 72, 16);
-          ctx.fillStyle = '#FFF'; ctx.font = '600 10px sans-serif'; ctx.fillText(el.nombre, el.x, el.y + 30);
+      if (el.tipo === 'rectangulo') {
+        ctx.save(); ctx.fillStyle = st.zona; ctx.strokeStyle = act ? '#2563EB' : el.color; ctx.lineWidth = act ? 2 : 1.5;
+        ctx.fillRect(el.x, el.y, el.w, el.h); ctx.strokeRect(el.x, el.y, el.w, el.h);
+        if (act) {
+          ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 1.5;
+          [[el.x, el.y], [el.x + el.w, el.y], [el.x, el.y + el.h], [el.x + el.w, el.y + el.h], [el.x + el.w / 2, el.y - 18]].forEach(([hx, hy], idx) => {
+            ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (idx === 4) { ctx.beginPath(); ctx.moveTo(el.x + el.w / 2, el.y); ctx.lineTo(hx, hy); ctx.stroke(); }
+          });
         }
-        if (el.lesionado) { ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(el.x + 10, el.y - 16); ctx.lineTo(el.x + 20, el.y - 16); ctx.moveTo(el.x + 15, el.y - 21); ctx.lineTo(el.x + 15, el.y - 11); ctx.stroke(); }
+        ctx.restore(); return;
+      }
+      if (el.tipo === 'porteria') {
+        ctx.save(); ctx.strokeStyle = act ? '#2563EB' : '#4B5563'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.8;
+        ctx.fillRect(el.x, el.y, 28, 76); ctx.strokeRect(el.x, el.y, 28, 76);
+        for (let gy = el.y + 12; gy < el.y + 76; gy += 12) { ctx.beginPath(); ctx.moveTo(el.x, gy); ctx.lineTo(el.x + 28, gy); ctx.stroke(); }
+        ctx.restore(); return;
+      }
+      if (el.tipo === 'balon') {
+        ctx.save(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(el.x, el.y, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(el.x, el.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore(); return;
+      }
+      if (el.tipo === 'ficha') {
+        ctx.save(); ctx.beginPath(); ctx.arc(el.x, el.y, 13.5, 0, Math.PI * 2);
+        ctx.fillStyle = el.ponchillo ? '#16A34A' : el.color; ctx.fill();
+        ctx.lineWidth = act ? 2.5 : 1.5; ctx.strokeStyle = act ? '#2563EB' : '#FFFFFF'; ctx.stroke();
+        if (el.dorsal) { ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(el.dorsal, el.x, el.y); }
+        ctx.restore(); return;
+      }
+      if (el.tipo === 'jugador') {
+        ctx.save();
+        if (act) {
+          ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 1.5; ctx.strokeRect(el.x - 22, el.y - 22, 44, 44);
+          ctx.beginPath(); ctx.moveTo(el.x, el.y - 22); ctx.lineTo(el.x, el.y - 34); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(el.x, el.y - 36, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(el.x, el.y, 19, 0, Math.PI * 2);
+        ctx.fillStyle = el.ponchillo ? '#16A34A' : '#DBEAFE'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = el.ponchillo ? '#15803D' : '#2563EB'; ctx.stroke();
+        if (el.dorsal) {
+          const bx = el.badgePos === 'top-right' ? el.x + 15 : el.x + 14;
+          const by = el.badgePos === 'top-right' ? el.y - 14 : el.y - 12;
+          ctx.fillStyle = '#2563EB'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(el.dorsal, bx, by);
+        }
+        if (el.nombre) {
+          ctx.fillStyle = '#2563EB'; ctx.fillRect(el.x - 36, el.y + 21, 72, 15);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '600 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(el.nombre, el.x, el.y + 28.5);
+        }
+        if (el.lesionado) {
+          ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.arc(el.x + 15, el.y - 14, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(el.x + 11.5, el.y - 14); ctx.lineTo(el.x + 18.5, el.y - 14); ctx.moveTo(el.x + 15, el.y - 17.5); ctx.lineTo(el.x + 15, el.y - 10.5); ctx.stroke();
+        }
         ctx.restore();
       }
     });
     if (trazoTemp) flecha(trazoTemp.x1, trazoTemp.y1, trazoTemp.x2, trazoTemp.y2, colorActivo, false, false);
-  }, [elementos, selId, colorActivo, trazoTemp]);
+  }, [elementos, selId, idxCampo, colorActivo, trazoTemp]);
 
   async function guardarTarea(e) {
     e.preventDefault();
     await onSaveTarea?.({ titulo: tituloTarea, tipo: tipoTarea, subtipo, objetivos, tiempo, series, reglas_provocacion: provocacion, imagen_url: canvasRef.current?.toDataURL('image/png') || '', elementos_json: elementos });
-    notificar('Guardada en Tareas');
+    ping('Guardada en Tareas');
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-      <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 12.5, fontWeight: 700, color: '#11221E', whiteSpace: 'nowrap' }}>Título de la tarea:</span>
-          <input value={tituloTarea} onChange={(e) => setTituloTarea(e.target.value)} style={{ flex: 1, padding: '6px 10px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 12.5 }} />
+          <input value={tituloTarea} onChange={(e) => setTituloTarea(e.target.value)} style={{ flex: 1, padding: '5px 10px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 12 }} />
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={() => setEscala((s) => Math.min(1.15, +(s + 0.05).toFixed(2)))}><ZoomIn size={13} /> Agrandar</button>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={() => setEscala((s) => Math.max(0.85, +(s - 0.05).toFixed(2)))}><ZoomOut size={13} /> Achicar</button>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={() => { setSelId(null); setModoTrazo(false); }}><Hand size={13} /> Soltar</button>
-          <button type="button" className={`tgr-btn ${selElem?.ponchillo ? 'tgr-btn-soft' : ''}`} style={{ padding: '5px 9px', fontSize: 11.5 }} disabled={!selId} onClick={alternarPonchillo}><Shirt size={13} /> Ponchillo</button>
-          <button type="button" className={`tgr-btn ${selElem?.lesionado ? 'tgr-btn-soft' : ''}`} style={{ padding: '5px 9px', fontSize: 11.5 }} disabled={!selId} onClick={alternarLesionado}><HeartCrack size={13} /> Lesionado</button>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={borrarTrazo}><Eraser size={13} /> Borrador</button>
-          <button type="button" className="tgr-btn tgr-btn-danger" style={{ padding: '5px 9px', fontSize: 11.5 }} disabled={!selId} onClick={eliminarSeleccionado}><Trash2 size={13} /> Eliminar</button>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={() => { const a = document.createElement('a'); a.download = 'pizarra-tgr.png'; a.href = canvasRef.current?.toDataURL('image/png') || ''; a.click(); notificar('PNG descargado'); }}><Download size={13} /> PNG</button>
-          <button type="button" className="tgr-btn" style={{ padding: '5px 9px', fontSize: 11.5 }} onClick={() => { setElementos([]); setSelId(null); notificar('Cancha reiniciada'); }}><RefreshCw size={13} /> Cambiar can</button>
-          {PALETA.map((c) => <button key={c} type="button" onClick={() => aplicarColorSeleccion(c)} style={{ width: 16, height: 16, borderRadius: 3, background: c, border: colorActivo === c ? '2px solid #11221E' : '1px solid #CBD5E1', cursor: 'pointer' }} />)}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => setEscala((s) => Math.min(1.15, +(s + 0.05).toFixed(2)))}><ZoomIn size={12.5} /> Agrandar</button>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => setEscala((s) => Math.max(0.85, +(s - 0.05).toFixed(2)))}><ZoomOut size={12.5} /> Achicar</button>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => { setSelId(null); setModoTrazo(false); }}><Hand size={12.5} /> Soltar</button>
+          <button type="button" className={`tgr-btn ${selElem?.ponchillo ? 'tgr-btn-soft' : ''}`} style={{ padding: '4px 8px', fontSize: 11 }} disabled={!selId} onClick={togglePonchillo}><Shirt size={12.5} /> Ponchillo</button>
+          <button type="button" className={`tgr-btn ${selElem?.lesionado ? 'tgr-btn-soft' : ''}`} style={{ padding: '4px 8px', fontSize: 11 }} disabled={!selId} onClick={toggleLesion}><HeartCrack size={12.5} /> Lesionado</button>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={borrarTrazo}><Eraser size={12.5} /> Borrador</button>
+          <button type="button" className="tgr-btn tgr-btn-danger" style={{ padding: '4px 8px', fontSize: 11 }} disabled={!selId} onClick={eliminarSel}><Trash2 size={12.5} /> Eliminar</button>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => { const a = document.createElement('a'); a.download = 'pizarra-tgr.png'; a.href = canvasRef.current?.toDataURL('image/png') || ''; a.click(); ping('PNG descargado'); }}><Download size={12.5} /> PNG</button>
+          <button type="button" className="tgr-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => { setIdxCampo((i) => (i + 1) % ESTILOS_CAMPO.length); ping('Estilo de campo cambiado'); }}><RefreshCw size={12.5} /> Cambiar campo</button>
+          {PALETA.map((c) => <button key={c} type="button" onClick={() => aplicarColor(c)} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: colorActivo === c ? '2px solid #11221E' : '1px solid #CBD5E1', cursor: 'pointer' }} />)}
         </div>
       </div>
 
       {aviso && <div style={{ padding: '6px 12px', borderRadius: 8, background: '#E5F1EC', color: '#1F5143', fontSize: 12, fontWeight: 700 }}>{aviso}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 295px', gap: 12, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 12, alignItems: 'start' }}>
         <div className="tgr-card" style={{ padding: 10, overflow: 'hidden' }}>
-          <canvas ref={canvasRef} width={820} height={470} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, transform: `scale(${escala})`, touchAction: 'none', cursor: 'crosshair' }} />
+          <canvas ref={canvasRef} width={820} height={470} onPointerDown={down} onPointerMove={move} onPointerUp={up} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 8, transform: `scale(${escala})`, touchAction: 'none', cursor: 'crosshair' }} />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="tgr-card" onPaste={pegarImagen} style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: 11 }}>
-            <strong style={{ fontSize: 13 }}>Agregar jugador y equipo</strong>
-            <div style={{ fontSize: 11, color: '#46635B' }}>Equipo</div>
-            <select value={equipoId} onChange={(e) => setEquipoId(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 12 }}>
+          <div className="tgr-card" onPaste={pegarFoto} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
+            <strong style={{ fontSize: 12.5 }}>Agregar jugador y equipo</strong>
+            <div style={{ fontSize: 10.5, color: '#46635B' }}>Equipo</div>
+            <select value={equipoId} onChange={(e) => setEquipoId(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }}>
               {equipos.length === 0 ? <option value="">Bolivia sub-20</option> : equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre}</option>)}
             </select>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <div style={{ width: 42, height: 42, borderRadius: '50%', border: '1px solid #C4D6D0', overflow: 'hidden', display: 'grid', placeItems: 'center', background: '#F4F8F6' }}>
-                {foto ? <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 11, fontWeight: 700, color: '#46635B' }}>Foto</span>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid #C4D6D0', overflow: 'hidden', display: 'grid', placeItems: 'center', background: '#DBEAFE', flexShrink: 0 }}>
+                {foto ? <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 10, fontWeight: 700, color: '#1E3A8A' }}>GR</span>}
               </div>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 10px', fontSize: 11.5 }} onClick={() => fileRef.current?.click()}>Cargar foto</button>
-              <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => cargarImagen(e.target.files?.[0])} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <button type="button" className="tgr-btn" style={{ padding: '4px 9px', fontSize: 11 }} onClick={() => fileRef.current?.click()}>Cargar foto</button>
+                <span style={{ fontSize: 9.5, color: '#46635B' }}>También puedes pegar (Cmd/Ctrl+V)</span>
+                <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => leerFoto(e.target.files?.[0])} />
+              </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px', gap: 6 }}>
-              <div><div style={{ fontSize: 10.5, color: '#46635B' }}>Nombre</div><input placeholder="10" value={nombre} onChange={(e) => setNombre(e.target.value)} style={{ width: '100%', padding: '5px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 12 }} /></div>
-              <div><div style={{ fontSize: 10.5, color: '#46635B' }}>Dorsal / Nombre</div><input value={dorsal} onChange={(e) => setDorsal(e.target.value)} style={{ width: '100%', padding: '5px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 12 }} /></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 62px', gap: 6 }}>
+              <div><div style={{ fontSize: 10, color: '#46635B' }}>Nombre</div><input value={nombre} onChange={(e) => setNombre(e.target.value)} style={{ width: '100%', padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }} /></div>
+              <div><div style={{ fontSize: 10, color: '#46635B' }}>Dorsal</div><input value={dorsal} onChange={(e) => setDorsal(e.target.value)} style={{ width: '100%', padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }} /></div>
             </div>
-            <button type="button" className="tgr-btn tgr-btn-primary" style={{ padding: '7px 10px', fontSize: 12, justifyContent: 'center' }} onClick={() => agregarJugadorCampo(false)}><UserPlus size={13} /> + Agregar jugador al campo</button>
+            <button type="button" className="tgr-btn tgr-btn-primary" style={{ padding: '6px 10px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => agregarJugador(false)}><UserPlus size={12.5} /> + Agregar jugador al campo</button>
           </div>
 
-          <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: 11 }}>
-            <strong style={{ fontSize: 13 }}>Elementos y figuras</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('balon')}><CircleDot size={13} /> + Balón</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('porteria')}><Goal size={13} /> + Portería</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('flecha')}><MoveUpRight size={13} /> + Flecha / Línea</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('circulo')}><Circle size={13} /> + Círculo</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('rectangulo')}><Square size={13} /> + Espacio / Rect.</button>
-              <button type="button" className="tgr-btn" style={{ padding: '5px 8px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => insertarFigura('jugador_lesionado')}><HeartCrack size={13} /> + Jugador lesionado</button>
+          <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
+            <strong style={{ fontSize: 12.5 }}>Elementos y figuras</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('balon')}><CircleDot size={12.5} /> + Balón</button>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('porteria')}><Goal size={12.5} /> + Portería</button>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('flecha')}><MoveUpRight size={12.5} /> + Flecha / Línea</button>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('circulo')}><Circle size={12.5} /> + Círculo</button>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('rectangulo')}><Square size={12.5} /> + Espacio / Rect.</button>
+              <button type="button" className="tgr-btn" style={{ padding: '5px 7px', fontSize: 11, justifyContent: 'center' }} onClick={() => addFigura('jugador_lesionado')}><HeartCrack size={12.5} /> + Jugador lesionado</button>
             </div>
           </div>
 
-          <form onSubmit={guardarTarea} className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: 11 }}>
-            <strong style={{ fontSize: 13 }}>Guardar en Tareas</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              <select value={tipoTarea} onChange={(e) => setTipoTarea(e.target.value)} style={{ padding: '5px 7px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }}><option>Juego posición</option><option>Rondo / Posesión</option><option>Transición</option><option>ABP</option></select>
-              <select value={subtipo} onChange={(e) => setSubtipo(e.target.value)} style={{ padding: '5px 7px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }}><option>Ataque organizado</option><option>Presión tras pérdida</option><option>Bloque bajo</option></select>
+          <form onSubmit={guardarTarea} className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
+            <strong style={{ fontSize: 12.5 }}>Guardar en Tareas</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+              <select value={tipoTarea} onChange={(e) => setTipoTarea(e.target.value)} style={{ padding: '5px 6px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }}><option>Juego posición</option><option>Rondo / Posesión</option><option>Transición</option><option>ABP</option></select>
+              <select value={subtipo} onChange={(e) => setSubtipo(e.target.value)} style={{ padding: '5px 6px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }}><option>Ataque organizado</option><option>Presión tras pérdida</option><option>Bloque bajo</option></select>
             </div>
-            <input placeholder="Objetivos" value={objetivos} onChange={(e) => setObjetivos(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              <input value={tiempo} onChange={(e) => setTiempo(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }} />
-              <input value={series} onChange={(e) => setSeries(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }} />
+            <input value={objetivos} onChange={(e) => setObjetivos(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+              <input value={tiempo} onChange={(e) => setTiempo(e.target.value)} style={{ padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
+              <input value={series} onChange={(e) => setSeries(e.target.value)} style={{ padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
             </div>
-            <input placeholder="Reglas de provocación" value={provocacion} onChange={(e) => setProvocacion(e.target.value)} style={{ padding: '6px 8px', borderRadius: 7, border: '1px solid #C4D6D0', fontSize: 11.5 }} />
-            <button type="submit" className="tgr-btn tgr-btn-primary" style={{ padding: '7px 10px', fontSize: 12, justifyContent: 'center' }}><BookmarkCheck size={13} /> Guardar en Tareas</button>
+            <input value={provocacion} onChange={(e) => setProvocacion(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11 }} />
+            <button type="submit" className="tgr-btn tgr-btn-primary" style={{ padding: '6px 10px', fontSize: 11.5, justifyContent: 'center' }}><BookmarkCheck size={12.5} /> Guardar en Tareas</button>
           </form>
         </div>
       </div>
