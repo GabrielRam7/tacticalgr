@@ -767,14 +767,49 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     };
   }, [modoDibujoTGR]);
 
+  
+  const crearElementoEnCanchaTGR = (tipo) => {
+    const canvas = typeof canvasRef !== "undefined" && canvasRef && canvasRef.current
+      ? canvasRef.current
+      : document.querySelector("canvas");
+    const cx = canvas && canvas.width ? canvas.width * 0.5 : 420;
+    const cy = canvas && canvas.height ? canvas.height * 0.5 : 240;
+    const offset = Math.round((Math.random() - 0.5) * 60);
+    const x = cx + offset;
+    const y = cy + offset;
+    const colorActual = typeof colorTrazo !== "undefined" ? colorTrazo : undefined;
+
+    let item = null;
+    if (tipo === "circulo") {
+      item = { id: Date.now() + Math.random(), tipo: "circulo", x, y, radius: 40, r: 40, color: colorActual };
+    } else if (tipo === "silueta") {
+      item = { id: Date.now() + Math.random(), tipo: "silueta", x, y, color: colorActual };
+    } else if (tipo === "plato") {
+      item = { id: Date.now() + Math.random(), tipo: "plato", x, y, color: "#E87A24" };
+    } else if (tipo === "picas") {
+      item = { id: Date.now() + Math.random(), tipo: "picas", x, y, color: colorActual };
+    }
+
+    if (item) {
+      if (typeof setFiguras === "function") setFiguras((prev) => [...prev, item]);
+      else if (typeof setElementos === "function") setElementos((prev) => [...prev, item]);
+      return true;
+    }
+    return false;
+  };
+
   const manejarBotonElementoTGR = (tipo) => {
-    if (["flecha", "circulo", "rectangulo"].includes(tipo)) {
+    if (["flecha", "rectangulo"].includes(tipo)) {
       setModoDibujoTGR((prev) => (prev === tipo ? null : tipo));
       trazoRefTGR.current = null;
       return;
     }
     setModoDibujoTGR(null);
     trazoRefTGR.current = null;
+    if (["circulo", "silueta", "plato", "picas"].includes(tipo)) {
+      crearElementoEnCanchaTGR(tipo);
+      return;
+    }
     if (typeof addFigura === "function") addFigura(tipo);
   };
 
