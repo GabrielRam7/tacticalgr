@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase';
 import PlanificacionModule from './modules/PlanificacionModule';
 import EquiposModule from './modules/EquiposModule';
 import PizarraTareasModule from './modules/PizarraTareasModule';
+import PizarraModule from './modules/PizarraModule';
 import VideoReportesModule from './modules/VideoReportesModule';
 import './styles/tokens.css';
 import './styles/tacticalgr.css';
@@ -365,19 +366,19 @@ export default function App() {
           />
         )}
 
-        {(activeTab === 'pizarra' || activeTab === 'tareas') && (
-          <PizarraTareasModule
-            equipos={equipos}
-            jugadores={jugadores}
-            pizarras={pizarras}
-            tareas={tareas}
-            principios={principios}
-            onSavePizarra={handleSavePizarra}
-            onSaveTarea={handleSaveTarea}
-            onDeleteTarea={handleDeleteTarea}
-            onAddPrincipio={handleAddPrincipio}
-          />
-        )}
+        {activeTab === 'pizarra' && (
+    <PizarraModule
+      equipos={equipos}
+      onAddJugadorEquipo={handleAddJugadorEquipo}
+      onSaveTarea={handleSaveTarea}
+    />
+  )}
+  {activeTab === 'tareas' && (
+    <PizarraTareasModule
+      pizarras={pizarras}
+      onSavePizarra={handleSavePizarra}
+    />
+  )}
 
         {(activeTab === 'videoanalisis' || activeTab === 'reportes') && (
           <VideoReportesModule
