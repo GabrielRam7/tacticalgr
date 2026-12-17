@@ -548,7 +548,11 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
               <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('flecha')}><MoveUpRight size={12.5} /> + Flecha / Línea</button>
               <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('circulo')}><Circle size={12.5} /> + Círculo</button>
               <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('rectangulo')}><Square size={12.5} /> + Espacio / Rect.</button>
-              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('jugador_lesionado')}><HeartCrack size={12.5} /> + Jugador lesionado</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('silueta')}>✦ + Silueta</button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6, marginTop: 6 }}>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('plato')}>○ + Plato</button>
+              <button type="button" className="tgr-btn" style={{ padding: "6px 6px", fontSize: 10.5, minWidth: 0, width: "100%", justifyContent: "center", whiteSpace: "nowrap" }} onClick={() => addFigura('picas')}>┃ + Picas</button>
             </div>
           </div>
 
