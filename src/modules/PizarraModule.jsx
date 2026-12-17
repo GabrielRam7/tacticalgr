@@ -59,6 +59,11 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   const [drag, setDrag] = useState(null);
   const [equipoId, setEquipoId] = useState(equipos[0]?.id || '');
   const [foto, setFoto] = useState('');
+  const [cropImg, setCropImg] = useState('');
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+  const [jugadorExistenteId, setJugadorExistenteId] = useState('');
   const [nombre, setNombre] = useState('R. Ramírez');
   const [dorsal, setDorsal] = useState('10');
   const [lesionado, setLesionado] = useState(false);
@@ -76,10 +81,59 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   const selElem = useMemo(() => elementos.find((e) => e.id === selId) || null, [elementos, selId]);
   const ping = (m) => { setAviso(m); setTimeout(() => setAviso((p) => (p === m ? '' : p)), 2200); };
 
+  
+  const equipoActual = useMemo(() => equipos.find((eq) => String(eq.id) === String(equipoId)) || null, [equipos, equipoId]);
+  const jugadoresEquipo = useMemo(() => {
+    if (!equipoActual) return [];
+    if (Array.isArray(equipoActual.jugadores)) return equipoActual.jugadores;
+    if (Array.isArray(equipoActual.players)) return equipoActual.players;
+    return [];
+  }, [equipoActual]);
+
+  function abrirRecorte(src) {
+    if (!src) return;
+    setCropImg(src);
+    setCropZoom(1.15);
+    setCropX(0);
+    setCropY(0);
+  }
+
+  function confirmarRecorte() {
+    if (!cropImg) return;
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement("canvas");
+      out.width = 240;
+      out.height = 240;
+      const g = out.getContext("2d");
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(0, 0, 240, 240);
+      const base = Math.max(240 / img.width, 240 / img.height) * cropZoom;
+      const dw = img.width * base;
+      const dh = img.height * base;
+      g.drawImage(img, 120 - dw / 2 + cropX, 120 - dh / 2 + cropY, dw, dh);
+      setFoto(out.toDataURL("image/png"));
+      setCropImg("");
+      ping("Foto recortada lista");
+    };
+    img.src = cropImg;
+  }
+
+  function seleccionarJugadorExistente(id) {
+    setJugadorExistenteId(id);
+    const found = jugadoresEquipo.find((j) => String(j.id) === String(id));
+    if (found) {
+      setNombre(found.nombre || found.name || "");
+      setDorsal(String(found.dorsal ?? found.numero ?? ""));
+      if (found.foto_url || found.foto) setFoto(found.foto_url || found.foto);
+      setLesionado(Boolean(found.lesionado));
+    }
+  }
+
   function leerFoto(file) {
     if (!file) return;
     const rd = new FileReader();
-    rd.onload = () => setFoto(String(rd.result || ''));
+    rd.onload = () => abrirRecorte(String(rd.result || ''));
     rd.readAsDataURL(file);
   }
 
@@ -88,23 +142,43 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     for (let i = 0; i < list.length; i++) {
       if (list[i].type?.startsWith('image/')) {
         const b = list[i].getAsFile();
-        if (b) { leerFoto(b); ping('Foto pegada'); }
+        if (b) { const r2 = new FileReader(); r2.onload = () => abrirRecorte(String(r2.result || '')); r2.readAsDataURL(b); }
       }
     }
   }
 
   async function agregarJugador(forzarLesion = false) {
-    const esLes = forzarLesion || lesionado;
-    const nom = nombre.trim() || `Jugador ${elementos.filter((x) => x.tipo === 'jugador').length + 1}`;
-    const dor = String(dorsal || '').trim();
-    if (equipoId && typeof onSaveJugador === 'function') {
-      try { await onSaveJugador({ equipo_id: equipoId, nombre: nom, dorsal: dor ? Number(dor) || dor : null, lesionado: esLes, foto_url: foto || null }); }
-      catch { ping('Agregado al campo'); }
+    if (!equipoActual) {
+      notificar("Selecciona un equipo creado antes de agregar un jugador");
+      return;
     }
-    const n = elem('jugador', 440, 230, { color: colorActivo, nombre: nom, dorsal: dor, lesionado: esLes, foto, badgePos: 'top-right' });
+    const esLes = forzarLesion || lesionado;
+    const nom = nombre.trim() || `Jugador ${elementos.filter((x) => x.tipo === "jugador").length + 1}`;
+    const dor = String(dorsal || "").trim();
+    if (!jugadorExistenteId && typeof onSaveJugador === "function") {
+      try {
+        await onSaveJugador({
+          equipo_id: equipoActual.id,
+          nombre: nom,
+          dorsal: dor ? Number(dor) || dor : null,
+          lesionado: esLes,
+          foto_url: foto || null,
+        });
+      } catch {
+        notificar("Colocado en campo");
+      }
+    }
+    const n = elem("jugador", 440, 230, {
+      color: colorActivo,
+      nombre: nom,
+      dorsal: dor,
+      lesionado: esLes,
+      foto,
+      badgePos: "top-right",
+    });
     setElementos((p) => [...p, n]);
     setSelId(n.id);
-    ping(esLes ? 'Jugador lesionado agregado' : 'Jugador agregado al campo');
+    ping(jugadorExistenteId ? "Jugador del equipo colocado" : "Jugador agregado al equipo y campo");
   }
 
   function addFigura(tipo) {
@@ -324,27 +398,36 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="tgr-card" onPaste={pegarFoto} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
+          <div className="tgr-card" onPaste={pegarFoto} style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10 }}>
             <strong style={{ fontSize: 12.5 }}>Agregar jugador y equipo</strong>
-            <div style={{ fontSize: 10.5, color: '#46635B' }}>Equipo</div>
-            <select value={equipoId} onChange={(e) => setEquipoId(e.target.value)} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }}>
-              {equipos.length === 0 ? <option value="">Bolivia sub-20</option> : equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre}</option>)}
+            <div style={{ fontSize: 10.5, color: "#46635B" }}>Equipo</div>
+            <select value={equipoId} onChange={(e) => { setEquipoId(e.target.value); setJugadorExistenteId(""); }} style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }}>
+              {equipos.length === 0 ? <option value="">Sin equipos creados</option> : equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre}</option>)}
             </select>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid #C4D6D0', overflow: 'hidden', display: 'grid', placeItems: 'center', background: '#DBEAFE', flexShrink: 0 }}>
-                {foto ? <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 10, fontWeight: 700, color: '#1E3A8A' }}>GR</span>}
+            {jugadoresEquipo.length > 0 && (
+              <>
+                <div style={{ fontSize: 10.5, color: "#46635B" }}>Jugador del equipo (opcional)</div>
+                <select value={jugadorExistenteId} onChange={(e) => seleccionarJugadorExistente(e.target.value)} style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }}>
+                  <option value="">Crear nuevo jugador...</option>
+                  {jugadoresEquipo.map((j) => <option key={j.id} value={j.id}>{j.nombre || j.name} {j.dorsal ? `#${j.dorsal}` : ""}</option>)}
+                </select>
+              </>
+            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ width: 38, height: 38, borderRadius: "50%", border: "1px solid #C4D6D0", overflow: "hidden", display: "grid", placeItems: "center", background: "#DBEAFE", flexShrink: 0 }}>
+                {foto ? <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 10, fontWeight: 700, color: "#1E3A8A" }}>GR</span>}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <button type="button" className="tgr-btn" style={{ padding: '4px 9px', fontSize: 11 }} onClick={() => fileRef.current?.click()}>Cargar foto</button>
-                <span style={{ fontSize: 9.5, color: '#46635B' }}>También puedes pegar (Cmd/Ctrl+V)</span>
-                <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => leerFoto(e.target.files?.[0])} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <button type="button" className="tgr-btn" style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => fileRef.current?.click()}>Cargar foto</button>
+                <span style={{ fontSize: 9.5, color: "#46635B" }}>También puedes pegar (Cmd/Ctrl+V)</span>
+                <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => leerFoto(e.target.files?.[0])} />
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 62px', gap: 6 }}>
-              <div><div style={{ fontSize: 10, color: '#46635B' }}>Nombre</div><input value={nombre} onChange={(e) => setNombre(e.target.value)} style={{ width: '100%', padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }} /></div>
-              <div><div style={{ fontSize: 10, color: '#46635B' }}>Dorsal</div><input value={dorsal} onChange={(e) => setDorsal(e.target.value)} style={{ width: '100%', padding: '5px 7px', borderRadius: 6, border: '1px solid #C4D6D0', fontSize: 11.5 }} /></div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 62px", gap: 6 }}>
+              <div><div style={{ fontSize: 10, color: "#46635B" }}>Nombre</div><input value={nombre} onChange={(e) => setNombre(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 7px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }} /></div>
+              <div><div style={{ fontSize: 10, color: "#46635B" }}>Dorsal</div><input value={dorsal} onChange={(e) => setDorsal(e.target.value)} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 7px", borderRadius: 6, border: "1px solid #C4D6D0", fontSize: 11.5 }} /></div>
             </div>
-            <button type="button" className="tgr-btn tgr-btn-primary" style={{ padding: '6px 10px', fontSize: 11.5, justifyContent: 'center' }} onClick={() => agregarJugador(false)}><UserPlus size={12.5} /> + Agregar jugador al campo</button>
+            <button type="button" className="tgr-btn tgr-btn-primary" style={{ padding: "6px 10px", fontSize: 11.5, justifyContent: "center" }} onClick={() => agregarJugador(false)}><UserPlus size={12.5} /> + Agregar jugador al campo</button>
           </div>
 
           <div className="tgr-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10 }}>
