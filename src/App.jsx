@@ -369,7 +369,7 @@ export default function App() {
         {activeTab === 'pizarra' && (
     <PizarraModule
       equipos={equipos}
-      onAddJugadorEquipo={handleAddJugadorEquipo}
+      onAddJugadorEquipo={(equipoId, j) => handleSaveJugador({ ...j, equipo_id: equipoId })}
       onSaveTarea={handleSaveTarea}
     />
   )}
