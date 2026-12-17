@@ -58,11 +58,12 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
   const [selId, setSelId] = useState('jugador-sel');
   const [drag, setDrag] = useState(null);
   const [equipoId, setEquipoId] = useState(equipos[0]?.id || '');
-  const [foto, setFoto] = useState('');
-  const [cropImg, setCropImg] = useState('');
-  const [cropZoom, setCropZoom] = useState(1);
+  const [foto, setFoto] = useState("");
+  const [cropImg, setCropImg] = useState("");
+  const [cropZoom, setCropZoom] = useState(1.15);
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
+  const imgCacheRef = useRef({});
   const [jugadorExistenteId, setJugadorExistenteId] = useState('');
   const [nombre, setNombre] = useState('R. Ramírez');
   const [dorsal, setDorsal] = useState('10');
@@ -130,19 +131,79 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
     }
   }
 
+  function abrirRecorte(src) {
+    if (!src) return;
+    setCropImg(src);
+    setCropZoom(1.15);
+    setCropX(0);
+    setCropY(0);
+  }
+
+  function confirmarRecorte() {
+    if (!cropImg) return;
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement("canvas");
+      out.width = 240;
+      out.height = 240;
+      const g = out.getContext("2d");
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(0, 0, 240, 240);
+      const base = Math.max(240 / img.width, 240 / img.height) * cropZoom;
+      const dw = img.width * base;
+      const dh = img.height * base;
+      g.drawImage(img, 120 - dw / 2 + cropX, 120 - dh / 2 + cropY, dw, dh);
+      const dataUrl = out.toDataURL("image/png");
+      setFoto(dataUrl);
+      setCropImg("");
+      ping("Foto recortada lista");
+    };
+    img.src = cropImg;
+  }
+
+  function abrirRecorte(src) {
+    if (!src) return;
+    setCropImg(src);
+    setCropZoom(1.15);
+    setCropX(0);
+    setCropY(0);
+  }
+
+  function confirmarRecorte() {
+    if (!cropImg) return;
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement("canvas");
+      out.width = 240;
+      out.height = 240;
+      const g = out.getContext("2d");
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(0, 0, 240, 240);
+      const base = Math.max(240 / img.width, 240 / img.height) * cropZoom;
+      const dw = img.width * base;
+      const dh = img.height * base;
+      g.drawImage(img, 120 - dw / 2 + cropX, 120 - dh / 2 + cropY, dw, dh);
+      const dataUrl = out.toDataURL("image/png");
+      setFoto(dataUrl);
+      setCropImg("");
+      ping("Foto recortada lista");
+    };
+    img.src = cropImg;
+  }
+
   function leerFoto(file) {
     if (!file) return;
     const rd = new FileReader();
-    rd.onload = () => abrirRecorte(String(rd.result || ''));
+    rd.onload = () => abrirRecorte(String(rd.result || ""));
     rd.readAsDataURL(file);
   }
 
   function pegarFoto(e) {
     const list = e.clipboardData?.items || [];
     for (let i = 0; i < list.length; i++) {
-      if (list[i].type?.startsWith('image/')) {
+      if (list[i].type && list[i].type.indexOf("image/") === 0) {
         const b = list[i].getAsFile();
-        if (b) { const r2 = new FileReader(); r2.onload = () => abrirRecorte(String(r2.result || '')); r2.readAsDataURL(b); }
+        if (b) { leerFoto(b); return; }
       }
     }
   }
@@ -340,6 +401,21 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
           ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(el.x, el.y - 36, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
         ctx.beginPath(); ctx.arc(el.x, el.y, 19, 0, Math.PI * 2);
+        if (el.foto) {
+          let cached = imgCacheRef.current[el.foto];
+          if (!cached) {
+            cached = new Image();
+            cached.onload = () => setElementos((prev) => [...prev]);
+            cached.src = el.foto;
+            imgCacheRef.current[el.foto] = cached;
+          }
+          if (cached.complete && cached.naturalWidth > 0) {
+            ctx.save();
+            ctx.clip();
+            ctx.drawImage(cached, el.x - 19, el.y - 19, 38, 38);
+            ctx.restore();
+          }
+        }
         ctx.fillStyle = el.ponchillo ? '#16A34A' : '#DBEAFE'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = el.ponchillo ? '#15803D' : '#2563EB'; ctx.stroke();
         if (el.dorsal) {
