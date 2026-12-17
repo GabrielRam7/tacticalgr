@@ -285,3 +285,178 @@ nav svg {
   min-height: 18px !important;
   max-height: 18px !important;
 }
+
+/* === TACTICALGR SIDEBAR CLEAN === */
+:root {
+  --tgr-sidebar-bg: #0F2E26;
+  --tgr-sidebar-active: #2E6F5E;
+  --tgr-sidebar-text: #E6F2EE;
+  --tgr-border: #C4D6D0;
+  --tgr-shadow-lg: 0 20px 45px rgba(15, 46, 38, 0.22);
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background: #F3F8F6;
+  color: #11221E;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.tgr-shell {
+  display: flex !important;
+  flex-direction: row !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+}
+
+aside,
+.tgr-sidebar {
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 220px !important;
+  min-height: 100vh !important;
+  background: var(--tgr-sidebar-bg) !important;
+  color: var(--tgr-sidebar-text) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  padding: 16px 12px !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+
+aside button,
+aside a,
+.tgr-sidebar button,
+.tgr-sidebar a {
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  border: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--tgr-sidebar-text) !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  text-decoration: none !important;
+  flex: 0 0 40px !important;
+}
+
+aside button:hover,
+aside a:hover,
+.tgr-sidebar button:hover,
+.tgr-sidebar a:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+aside button.active,
+aside button[aria-current="page"],
+.tgr-sidebar button.active,
+.tgr-sidebar .active {
+  background: var(--tgr-sidebar-active) !important;
+  color: #FFFFFF !important;
+}
+
+aside svg,
+.tgr-sidebar svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  flex: 0 0 18px !important;
+  display: inline-block !important;
+}
+
+main,
+.tgr-main {
+  flex: 1 1 auto !important;
+  width: calc(100% - 220px) !important;
+  min-width: 0 !important;
+  padding: 18px 20px !important;
+  box-sizing: border-box !important;
+}
+
+.tgr-card {
+  background: #FFFFFF;
+  border: 1px solid var(--tgr-border);
+  border-radius: 13px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+}
+
+.tgr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--tgr-border);
+  background: #FFFFFF;
+  color: #11221E;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tgr-btn-primary {
+  background: #1F5143;
+  border-color: #1F5143;
+  color: #FFFFFF;
+}
+
+.tgr-btn-soft {
+  background: #E5F1EC;
+  border-color: #A7C2B8;
+  color: #11221E;
+}
+
+.tgr-btn-danger {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #991B1B;
+}
+
+@media (max-width: 900px) {
+  aside,
+  .tgr-sidebar {
+    width: 180px !important;
+    min-width: 180px !important;
+    max-width: 180px !important;
+  }
+  main,
+  .tgr-main {
+    width: calc(100% - 180px) !important;
+    padding: 12px !important;
+  }
+}
+
+@media print {
+  .no-print,
+  aside,
+  .tgr-sidebar {
+    display: none !important;
+  }
+  main,
+  .tgr-main {
+    width: 100% !important;
+    padding: 0 !important;
+  }
+}
