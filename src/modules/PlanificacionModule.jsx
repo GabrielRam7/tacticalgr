@@ -18,19 +18,63 @@ import {
   ClipboardList,
   X,
   ImagePlus,
-  List,
-  LayoutGrid,
+  Zap,
+  HeartPulse,
+  Mic,
+  Moon,
+  Dumbbell,
+  MapPin,
+  Users,
 } from 'lucide-react';
 
 const TIPOS_ACTIVIDAD = [
-  ['entrenamiento', 'Entrenamiento'],
-  ['partido', 'Partido'],
-  ['viaje', 'Viaje'],
-  ['medico', 'Médico'],
-  ['video', 'Video'],
-  ['concentracion', 'Concentración'],
-  ['comida', 'Comida'],
-  ['otro', 'Otro'],
+  ['entrenamiento', 'Entrenamiento', '#1F5143'],
+  ['activacion', 'Activación MD-1', '#0F766E'],
+  ['partido', 'Partido Oficial / Amistoso', '#B91C1C'],
+  ['video', 'Videoanálisis / Charla Táctica', '#1D4ED8'],
+  ['medico', 'Control Médico & Wellness', '#7E22CE'],
+  ['fisioterapia', 'Fisioterapia / Rehabilitación', '#9333EA'],
+  ['regenerativo', 'Regenerativo / Crioterapia', '#0284C7'],
+  ['compensatorio', 'Compensatorio Suplentes', '#0369A1'],
+  ['viaje', 'Viaje / Traslado', '#475569'],
+  ['concentracion', 'Concentración', '#4D7C0F'],
+  ['comida', 'Almuerzo / Comida de Plantilla', '#C2410C'],
+  ['descanso', 'Descanso Programado / Libre', '#64748B'],
+  ['prensa', 'Rueda de Prensa / Medios', '#334155'],
+  ['otro', 'Otro', '#1F5143'],
+];
+
+const LUGARES_INSTALACIONES = [
+  'Campo Principal',
+  'Cancha 2 (Auxiliar)',
+  'Gimnasio del Club',
+  'Sala de Video',
+  'Gabinete Médico / Clínica',
+  'Hidromasaje / Crioterapia',
+  'Comedor del Club',
+  'Hotel Concentración',
+  'Estadio Oficial',
+  'Aeropuerto / Bus Oficial',
+];
+
+const RESPONSABLES_AREA = [
+  'Cuerpo Técnico',
+  'Entrenador Principal',
+  'Preparador Físico',
+  'Entrenador de Arqueros',
+  'Videoanalista',
+  'Cuerpo Médico / Fisio',
+  'Nutricionista',
+  'Jefe de Prensa / Logística',
+];
+
+const COLORES_ETIQUETA = [
+  { id: '#1F5143', bg: '#E6F2EE', border: '#9EC2B5', label: 'Verde Club' },
+  { id: '#C2410C', bg: '#FFF3E8', border: '#E8B88A', label: 'Naranja' },
+  { id: '#B91C1C', bg: '#FDECEC', border: '#E4A1A1', label: 'Rojo Partido' },
+  { id: '#0284C7', bg: '#EBF6FC', border: '#9BCBE6', label: 'Azul' },
+  { id: '#1D4ED8', bg: '#EBF0FD', border: '#A3B8EE', label: 'Azul Táctico' },
+  { id: '#7E22CE', bg: '#F4ECFC', border: '#C6A3E8', label: 'Violeta Médico' },
 ];
 
 const MESES = [
@@ -49,23 +93,46 @@ function toIsoDate(d) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
+function getColorMeta(colorHex, tipo) {
+  const found = COLORES_ETIQUETA.find((c) => c.id === colorHex);
+  if (found) return found;
+  const byTipo = TIPOS_ACTIVIDAD.find(([val]) => val === tipo);
+  if (byTipo) {
+    const match = COLORES_ETIQUETA.find((c) => c.id === byTipo[2]);
+    if (match) return match;
+  }
+  return COLORES_ETIQUETA[0];
+}
+
 function ActividadIcon({ tipo }) {
-  const props = { size: 13, style: { flexShrink: 0 } };
+  const props = { size: 12, style: { flexShrink: 0 } };
   switch (tipo) {
     case 'entrenamiento':
       return <CircleDot {...props} />;
+    case 'activacion':
+      return <Zap {...props} />;
     case 'partido':
       return <Trophy {...props} />;
-    case 'viaje':
-      return <Plane {...props} />;
-    case 'medico':
-      return <Stethoscope {...props} />;
     case 'video':
       return <Video {...props} />;
+    case 'medico':
+      return <Stethoscope {...props} />;
+    case 'fisioterapia':
+      return <HeartPulse {...props} />;
+    case 'regenerativo':
+      return <Dumbbell {...props} />;
+    case 'compensatorio':
+      return <Dumbbell {...props} />;
+    case 'viaje':
+      return <Plane {...props} />;
     case 'concentracion':
       return <Tent {...props} />;
     case 'comida':
       return <Utensils {...props} />;
+    case 'descanso':
+      return <Moon {...props} />;
+    case 'prensa':
+      return <Mic {...props} />;
     default:
       return <CalendarIcon {...props} />;
   }
@@ -113,12 +180,18 @@ export default function PlanificacionModule({
   const [editingId, setEditingId] = useState(null);
   const [formState, setFormState] = useState({
     fecha: todayIso,
-    hora_inicio: '09:00',
-    hora_fin: '11:00',
+    hora_inicio: '10:00',
+    hora_fin: '11:30',
+    todo_el_dia: false,
+    repetir: false,
     tipo_actividad: 'entrenamiento',
     equipo_id: '',
+    lugar: 'Campo Principal',
+    responsable: 'Cuerpo Técnico',
+    color: '#1F5143',
     titulo: '',
     ubicacion_nota: '',
+    notificar: false,
   });
 
   const [sesionModalOpen, setSesionModalOpen] = useState(false);
@@ -138,7 +211,7 @@ export default function PlanificacionModule({
 
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfModo, setPdfModo] = useState('rango');
-  const [pdfFormato, setPdfFormato] = useState('listado'); // 'listado' | 'calendario'
+  const [pdfFormato, setPdfFormato] = useState('listado');
   const [pdfDesde, setPdfDesde] = useState(`${today.getFullYear()}-${pad2(today.getMonth() + 1)}-01`);
   const [pdfHasta, setPdfHasta] = useState(todayIso);
   const [pdfSesionId, setPdfSesionId] = useState('');
@@ -271,12 +344,18 @@ export default function PlanificacionModule({
     setEditingId(null);
     setFormState({
       fecha: isoDate,
-      hora_inicio: '09:00',
-      hora_fin: '11:00',
+      hora_inicio: '10:00',
+      hora_fin: '11:30',
+      todo_el_dia: false,
+      repetir: false,
       tipo_actividad: 'entrenamiento',
       equipo_id: filtroEquipo !== 'todos' ? filtroEquipo : '',
+      lugar: 'Campo Principal',
+      responsable: 'Cuerpo Técnico',
+      color: '#1F5143',
       titulo: '',
       ubicacion_nota: '',
+      notificar: false,
     });
     setModalOpen(true);
   }
@@ -286,12 +365,18 @@ export default function PlanificacionModule({
     setEditingId(act.id);
     setFormState({
       fecha: act.fecha || selectedDayIso,
-      hora_inicio: (act.hora_inicio || '09:00').slice(0, 5),
-      hora_fin: (act.hora_fin || '11:00').slice(0, 5),
+      hora_inicio: (act.hora_inicio || '10:00').slice(0, 5),
+      hora_fin: (act.hora_fin || '11:30').slice(0, 5),
+      todo_el_dia: Boolean(act.todo_el_dia),
+      repetir: Boolean(act.repetir),
       tipo_actividad: act.tipo_actividad || 'entrenamiento',
       equipo_id: act.equipo_id || '',
+      lugar: act.lugar || 'Campo Principal',
+      responsable: act.responsable || 'Cuerpo Técnico',
+      color: act.color || getColorMeta(null, act.tipo_actividad).id,
       titulo: act.titulo || '',
       ubicacion_nota: act.ubicacion_nota || '',
+      notificar: Boolean(act.notificar),
     });
     setModalOpen(true);
   }
@@ -299,15 +384,20 @@ export default function PlanificacionModule({
   async function handleSubmitActividad(e) {
     e.preventDefault();
     if (!canEditDate(formState.fecha)) return;
+    const sublinea = formState.ubicacion_nota.trim() || formState.lugar || '';
+
     await onSaveActividad?.({
       id: editingId || undefined,
       fecha: formState.fecha,
-      hora_inicio: formState.hora_inicio || null,
-      hora_fin: formState.hora_fin || null,
+      hora_inicio: formState.todo_el_dia ? null : formState.hora_inicio || null,
+      hora_fin: formState.todo_el_dia ? null : formState.hora_fin || null,
       tipo_actividad: formState.tipo_actividad,
       equipo_id: formState.equipo_id || null,
       titulo: formState.titulo.trim() || 'Actividad sin título',
-      ubicacion_nota: formState.ubicacion_nota.trim() || null,
+      ubicacion_nota: sublinea || null,
+      color: formState.color,
+      lugar: formState.lugar,
+      responsable: formState.responsable,
     });
     setModalOpen(false);
   }
@@ -407,7 +497,6 @@ export default function PlanificacionModule({
 
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
-
     ctx.fillStyle = '#11221E';
     ctx.font = 'bold 16px sans-serif';
     ctx.fillText(`TacticalGR — Calendario ${headerTitle}`, 16, 28);
@@ -445,11 +534,12 @@ export default function PlanificacionModule({
 
       cell.items.slice(0, 2).forEach((act, idxAct) => {
         const ay = y + 20 + idxAct * 16;
-        ctx.fillStyle = '#D4EAE2';
+        const meta = getColorMeta(act.color, act.tipo_actividad);
+        ctx.fillStyle = meta.bg;
         ctx.fillRect(x + 4, ay, cw - 8, 14);
         ctx.fillStyle = '#11221E';
         ctx.font = '10px sans-serif';
-        const txt = `${act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}${act.titulo || 'Actividad'}`.slice(0, 22);
+        const txt = `${act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}${act.titulo || 'Actividad'}`.slice(0, 24);
         ctx.fillText(txt, x + 7, ay + 10);
       });
     });
@@ -529,67 +619,20 @@ export default function PlanificacionModule({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label style={{ fontSize: 11.5, fontWeight: 700 }}>
               Nombre de la tarea
-              <input
-                type="text"
-                value={bloque.titulo}
-                onChange={(e) => onChangeField('titulo', e.target.value)}
-                style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-              />
+              <input type="text" value={bloque.titulo} onChange={(e) => onChangeField('titulo', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} />
             </label>
-
             <label style={{ fontSize: 11.5, fontWeight: 700 }}>
               Objetivos
-              <input
-                type="text"
-                placeholder="Ej. Progresión interior, 3er hombre, basculación"
-                value={bloque.objetivos}
-                onChange={(e) => onChangeField('objetivos', e.target.value)}
-                style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-              />
+              <input type="text" placeholder="Ej. Progresión interior, 3er hombre, basculación" value={bloque.objetivos} onChange={(e) => onChangeField('objetivos', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} />
             </label>
-
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-              <label style={{ fontSize: 11.5, fontWeight: 700 }}>
-                Tiempo
-                <input
-                  type="text"
-                  placeholder="Ej. 15 min"
-                  value={bloque.tiempo}
-                  onChange={(e) => onChangeField('tiempo', e.target.value)}
-                  style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-                />
-              </label>
-              <label style={{ fontSize: 11.5, fontWeight: 700 }}>
-                Series
-                <input
-                  type="text"
-                  placeholder="Ej. 3 x 5 min"
-                  value={bloque.series}
-                  onChange={(e) => onChangeField('series', e.target.value)}
-                  style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-                />
-              </label>
-              <label style={{ fontSize: 11.5, fontWeight: 700 }}>
-                Espacio
-                <input
-                  type="text"
-                  placeholder="Ej. 35m x 30m"
-                  value={bloque.espacio}
-                  onChange={(e) => onChangeField('espacio', e.target.value)}
-                  style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-                />
-              </label>
+              <label style={{ fontSize: 11.5, fontWeight: 700 }}>Tiempo<input type="text" placeholder="Ej. 15 min" value={bloque.tiempo} onChange={(e) => onChangeField('tiempo', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} /></label>
+              <label style={{ fontSize: 11.5, fontWeight: 700 }}>Series<input type="text" placeholder="Ej. 3 x 5 min" value={bloque.series} onChange={(e) => onChangeField('series', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} /></label>
+              <label style={{ fontSize: 11.5, fontWeight: 700 }}>Espacio<input type="text" placeholder="Ej. 35m x 30m" value={bloque.espacio} onChange={(e) => onChangeField('espacio', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} /></label>
             </div>
-
             <label style={{ fontSize: 11.5, fontWeight: 700 }}>
               Reglas de provocación
-              <input
-                type="text"
-                placeholder="Ej. Máx. 2 toques, gol tras cambio de orientación vale doble"
-                value={bloque.reglas_provocacion}
-                onChange={(e) => onChangeField('reglas_provocacion', e.target.value)}
-                style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }}
-              />
+              <input type="text" placeholder="Ej. Máx. 2 toques, gol tras cambio de orientación vale doble" value={bloque.reglas_provocacion} onChange={(e) => onChangeField('reglas_provocacion', e.target.value)} style={{ width: '100%', marginTop: 3, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0', fontSize: 12 }} />
             </label>
           </div>
         </div>
@@ -680,12 +723,12 @@ export default function PlanificacionModule({
 
       {viewMode === 'mensual' && (
         <div ref={calendarPrintRef} className="tgr-card no-print" style={{ overflowX: 'auto', width: '100%' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(112px, 1fr))', gap: 6, marginBottom: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(126px, 1fr))', gap: 6, marginBottom: 6 }}>
             {DIAS_SEMANA_CORTOS.map((d) => (
               <div key={d} style={{ textAlign: 'center', fontWeight: 700, fontSize: 12, padding: '7px 4px', background: '#E5F1EC', borderRadius: 8, color: '#11221E' }}>{d}</div>
             ))}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(112px, 1fr))', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(126px, 1fr))', gap: 6 }}>
             {monthCells.map((cell) => {
               const editable = cell.inCurrentMonth;
               const isSelected = cell.iso === selectedDayIso;
@@ -695,7 +738,8 @@ export default function PlanificacionModule({
                   onClick={() => { if (editable) setSelectedDayIso(cell.iso); }}
                   onDoubleClick={() => { if (editable) openCreateForDay(cell.iso, true); }}
                   style={{
-                    minHeight: 116,
+                    minHeight: 118,
+                    height: 'auto',
                     borderRadius: 10,
                     padding: 6,
                     border: cell.isToday ? '2px solid #1F5143' : isSelected ? '2px solid #2E7D67' : '1px solid #C4D6D0',
@@ -711,17 +755,39 @@ export default function PlanificacionModule({
                     <span>{cell.dayNum}</span>
                     {!editable && <Lock size={11} />}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {cell.items.map((act) => {
-                      const label = `${act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}${act.titulo || 'Actividad'}`;
+                      const meta = getColorMeta(act.color, act.tipo_actividad);
+                      const lineaPrincipal = `${act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}${act.titulo || 'Actividad'}`;
                       return (
                         <div
                           key={act.id}
                           onClick={(e) => { e.stopPropagation(); if (editable) { setSelectedDayIso(cell.iso); openEditActividad(act); } }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 6px', borderRadius: 6, background: '#D4EAE2', border: '1px solid #1F5143', fontSize: 11, fontWeight: 600, color: '#11221E', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.25 }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 5,
+                            padding: '4px 6px',
+                            borderRadius: 6,
+                            background: meta.bg,
+                            borderLeft: `3px solid ${meta.border}`,
+                            fontSize: 10.5,
+                            whiteSpace: 'normal',
+                            wordBreak: 'break-word',
+                            overflowWrap: 'anywhere',
+                            lineHeight: 1.25,
+                            color: '#11221E',
+                          }}
                         >
-                          <ActividadIcon tipo={act.tipo_actividad} />
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+                          <span style={{ marginTop: 1.5, flexShrink: 0, color: meta.border }}><ActividadIcon tipo={act.tipo_actividad} /></span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+                            <span style={{ fontWeight: 700 }}>{lineaPrincipal}</span>
+                            {act.ubicacion_nota && (
+                              <span style={{ fontSize: 9.5, fontWeight: 500, color: '#46635B' }}>
+                                {act.ubicacion_nota}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
@@ -749,12 +815,18 @@ export default function PlanificacionModule({
                 {wd.items.length === 0 ? (
                   <div style={{ fontSize: 11.5, color: '#46635B' }}>Sin actividades</div>
                 ) : (
-                  wd.items.map((act) => (
-                    <div key={act.id} onClick={() => editable && openEditActividad(act)} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 7px', borderRadius: 7, background: '#FFFFFF', border: '1px solid #A7C2B8', fontSize: 12, cursor: editable ? 'pointer' : 'default' }}>
-                      <ActividadIcon tipo={act.tipo_actividad} />
-                      <span>{act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}{act.titulo || 'Actividad'}</span>
-                    </div>
-                  ))
+                  wd.items.map((act) => {
+                    const meta = getColorMeta(act.color, act.tipo_actividad);
+                    return (
+                      <div key={act.id} onClick={() => editable && openEditActividad(act)} style={{ display: 'flex', alignItems: 'flex-start', gap: 5, padding: '5px 7px', borderRadius: 7, background: meta.bg, borderLeft: `3px solid ${meta.border}`, fontSize: 11.5, cursor: editable ? 'pointer' : 'default' }}>
+                        <span style={{ marginTop: 1, flexShrink: 0, color: meta.border }}><ActividadIcon tipo={act.tipo_actividad} /></span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <span style={{ fontWeight: 700, whiteSpace: 'normal', wordBreak: 'break-word' }}>{act.hora_inicio ? act.hora_inicio.slice(0, 5) + ' ' : ''}{act.titulo || 'Actividad'}</span>
+                          {act.ubicacion_nota && <span style={{ fontSize: 10, color: '#46635B' }}>{act.ubicacion_nota}</span>}
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             );
@@ -773,13 +845,14 @@ export default function PlanificacionModule({
           ) : (
             currentDayActivities.map((act) => {
               const editable = canEditDate(act.fecha);
+              const meta = getColorMeta(act.color, act.tipo_actividad);
               return (
-                <div key={act.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 9, background: '#F8FBFA', border: '1px solid #C4D6D0' }}>
+                <div key={act.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 9, background: meta.bg, borderLeft: `4px solid ${meta.border}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <ActividadIcon tipo={act.tipo_actividad} />
+                    <span style={{ color: meta.border }}><ActividadIcon tipo={act.tipo_actividad} /></span>
                     <div>
                       <strong>{act.hora_inicio ? act.hora_inicio.slice(0, 5) : '--:--'}{act.hora_fin ? ` - ${act.hora_fin.slice(0, 5)}` : ''} · {act.titulo}</strong>
-                      {act.ubicacion_nota && <div style={{ fontSize: 12, color: '#46635B' }}>{act.ubicacion_nota}</div>}
+                      {act.ubicacion_nota && <div style={{ fontSize: 12, color: '#334155' }}>{act.ubicacion_nota}</div>}
                     </div>
                   </div>
                   {editable && (
@@ -811,44 +884,121 @@ export default function PlanificacionModule({
       )}
 
       {modalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.5)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 75 }}>
-          <form onSubmit={handleSubmitActividad} style={{ width: '100%', maxWidth: 460, background: '#FFFFFF', borderRadius: 14, padding: 20, border: '1px solid #1F5143', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>{editingId ? 'Editar actividad' : 'Nueva actividad'}</h3>
-              <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setModalOpen(false)}><X size={14} /></button>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.5)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 75, overflowY: 'auto' }}>
+          <form onSubmit={handleSubmitActividad} style={{ width: '100%', maxWidth: 520, background: '#FFFFFF', borderRadius: 16, padding: 22, border: '1px solid #C4D6D0', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 11 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E5F1EC', paddingBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{editingId ? 'Editar actividad' : 'Nueva actividad'}</h3>
+              <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setModalOpen(false)}><X size={15} /></button>
             </div>
-            <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Fecha (dentro del mes activo)
-              <input type="date" value={formState.fecha} onChange={(e) => { if (canEditDate(e.target.value)) setFormState({ ...formState, fecha: e.target.value }); }} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} />
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Hora inicio<input type="time" value={formState.hora_inicio} onChange={(e) => setFormState({ ...formState, hora_inicio: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Hora fin<input type="time" value={formState.hora_fin} onChange={(e) => setFormState({ ...formState, hora_fin: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-            </div>
+
             <label style={{ fontSize: 12, fontWeight: 700 }}>
               Tipo de actividad
-              <select value={formState.tipo_actividad} onChange={(e) => setFormState({ ...formState, tipo_actividad: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
+              <select
+                value={formState.tipo_actividad}
+                onChange={(e) => {
+                  const nextTipo = e.target.value;
+                  const meta = TIPOS_ACTIVIDAD.find(([v]) => v === nextTipo);
+                  setFormState({ ...formState, tipo_actividad: nextTipo, color: meta ? meta[2] : formState.color });
+                }}
+                style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 13 }}
+              >
                 {TIPOS_ACTIVIDAD.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
               </select>
             </label>
+
             <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Equipo (opcional)
-              <select value={formState.equipo_id} onChange={(e) => setFormState({ ...formState, equipo_id: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
-                <option value="">Sin equipo</option>
-                {equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre || 'Equipo sin nombre'}</option>)}
+              Título de la actividad
+              <input
+                type="text"
+                placeholder="Ej. Entrenamiento MD-2: ABP Ofensivas y Defensivas"
+                value={formState.titulo}
+                onChange={(e) => setFormState({ ...formState, titulo: e.target.value })}
+                style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 13 }}
+              />
+            </label>
+
+            <label style={{ fontSize: 12, fontWeight: 700 }}>
+              Fecha y hora
+              <input
+                type="date"
+                value={formState.fecha}
+                onChange={(e) => { if (canEditDate(e.target.value)) setFormState({ ...formState, fecha: e.target.value }); }}
+                style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 13 }}
+              />
+            </label>
+
+            {!formState.todo_el_dia && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <label style={{ fontSize: 12, fontWeight: 700 }}>
+                  Hora de inicio
+                  <input type="time" value={formState.hora_inicio} onChange={(e) => setFormState({ ...formState, hora_inicio: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0' }} />
+                </label>
+                <label style={{ fontSize: 12, fontWeight: 700 }}>
+                  Hora de fin
+                  <input type="time" value={formState.hora_fin} onChange={(e) => setFormState({ ...formState, hora_fin: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0' }} />
+                </label>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 16, fontSize: 12.5, fontWeight: 600 }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <input type="checkbox" checked={formState.todo_el_dia} onChange={(e) => setFormState({ ...formState, todo_el_dia: e.target.checked })} />
+                Todo el día
+              </label>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <input type="checkbox" checked={formState.repetir} onChange={(e) => setFormState({ ...formState, repetir: e.target.checked })} />
+                Repetir actividad
+              </label>
+            </div>
+
+            <label style={{ fontSize: 12, fontWeight: 700 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><MapPin size={12} /> Lugar / Instalación</span>
+              <select value={formState.lugar} onChange={(e) => setFormState({ ...formState, lugar: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 13 }}>
+                {LUGARES_INSTALACIONES.map((l) => <option key={l} value={l}>{l}</option>)}
               </select>
             </label>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Users size={12} /> Equipo / Grupo</span>
+                <select value={formState.equipo_id} onChange={(e) => setFormState({ ...formState, equipo_id: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 12.5 }}>
+                  <option value="">Primer Equipo / General</option>
+                  {equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre || 'Equipo sin nombre'}</option>)}
+                </select>
+              </label>
+
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Responsable
+                <select value={formState.responsable} onChange={(e) => setFormState({ ...formState, responsable: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 12.5 }}>
+                  {RESPONSABLES_AREA.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </label>
+            </div>
+
             <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Título
-              <input type="text" placeholder="Ej. Microciclo / Entrenamiento" value={formState.titulo} onChange={(e) => setFormState({ ...formState, titulo: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} />
+              Descripción / Notas (segundo renglón en calendario)
+              <input
+                type="text"
+                placeholder="Ej. Recuperación física y masajes · Campo Principal"
+                value={formState.ubicacion_nota}
+                onChange={(e) => setFormState({ ...formState, ubicacion_nota: e.target.value })}
+                style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0', fontSize: 13 }}
+              />
             </label>
-            <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Ubicación o nota (opcional)
-              <input type="text" placeholder="Ej. Cancha / Observación" value={formState.ubicacion_nota} onChange={(e) => setFormState({ ...formState, ubicacion_nota: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} />
+
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+              <input type="checkbox" checked={formState.notificar} onChange={(e) => setFormState({ ...formState, notificar: e.target.checked })} />
+              Notificar al equipo
             </label>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
+              {editingId && (
+                <button type="button" className="tgr-btn tgr-btn-danger" onClick={async () => { await onDeleteActividad?.(editingId); setModalOpen(false); }}>
+                  Eliminar
+                </button>
+              )}
               <button type="button" className="tgr-btn" onClick={() => setModalOpen(false)}>Cancelar</button>
-              <button type="submit" className="tgr-btn tgr-btn-primary">Guardar</button>
+              <button type="submit" className="tgr-btn tgr-btn-primary">{editingId ? 'Guardar cambios' : 'Crear actividad'}</button>
             </div>
           </form>
         </div>
@@ -856,45 +1006,39 @@ export default function PlanificacionModule({
 
       {sesionModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.55)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 80, overflowY: 'auto' }}>
-          <form onSubmit={guardarHojaSesion} style={{ width: '100%', maxWidth: 820, background: '#FFFFFF', borderRadius: 16, padding: 20, border: '2px solid #1F5143', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '92vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <form onSubmit={guardarHojaSesion} style={{ width: '100%', maxWidth: 820, maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, padding: 22, border: '1px solid #C4D6D0', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E5F1EC', paddingBottom: 10 }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: 17 }}>Hoja de Sesión — Club Profesional</h3>
-                <div style={{ fontSize: 12, color: '#46635B' }}>1 Activación + {sesionForm.principales.length} Tareas de Parte Principal</div>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Hoja de Sesión de Entrenamiento</h3>
+                <p style={{ margin: 0, fontSize: 12, color: '#46635B' }}>1 bloque de activación y partes principales (puedes añadir más tareas)</p>
               </div>
-              <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setSesionModalOpen(false)}><X size={14} /></button>
+              <button type="button" className="tgr-btn" onClick={() => setSesionModalOpen(false)}><X size={16} /></button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 8 }}>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Título de sesión<input type="text" value={sesionForm.titulo} onChange={(e) => setSesionForm({ ...sesionForm, titulo: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Fecha<input type="date" value={sesionForm.fecha} onChange={(e) => setSesionForm({ ...sesionForm, fecha: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Hora<input type="time" value={sesionForm.hora} onChange={(e) => setSesionForm({ ...sesionForm, hora: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Título de la sesión<input type="text" value={sesionForm.titulo} onChange={(e) => setSesionForm({ ...sesionForm, titulo: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Fecha<input type="date" value={sesionForm.fecha} onChange={(e) => setSesionForm({ ...sesionForm, fecha: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Hora<input type="time" value={sesionForm.hora} onChange={(e) => setSesionForm({ ...sesionForm, hora: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Equipo<select value={sesionForm.equipo_id} onChange={(e) => setSesionForm({ ...sesionForm, equipo_id: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }}><option value="">General</option>{equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre}</option>)}</select></label>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Equipo
-                <select value={sesionForm.equipo_id} onChange={(e) => setSesionForm({ ...sesionForm, equipo_id: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
-                  <option value="">Seleccionar equipo...</option>
-                  {equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre || 'Equipo sin nombre'}</option>)}
-                </select>
-              </label>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Microciclo / MD<input type="text" placeholder="Ej. Microciclo 1 · MD-3" value={sesionForm.microciclo} onChange={(e) => setSesionForm({ ...sesionForm, microciclo: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>Objetivo general<input type="text" placeholder="Ej. Progresión y presión tras pérdida" value={sesionForm.objetivo_general} onChange={(e) => setSesionForm({ ...sesionForm, objetivo_general: e.target.value })} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Microciclo / Etapa<input type="text" placeholder="Ej. Microciclo Competitivo 3" value={sesionForm.microciclo} onChange={(e) => setSesionForm({ ...sesionForm, microciclo: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Objetivo general de la sesión<input type="text" placeholder="Ej. Transición defensa-ataque y amplitud" value={sesionForm.objetivo_general} onChange={(e) => setSesionForm({ ...sesionForm, objetivo_general: e.target.value })} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
             </div>
 
-            {renderBloqueEditor(
-              sesionForm.activacion,
-              '1. ACTIVACIÓN',
-              updateActivacionField,
-              updateActivacionField
-            )}
+            {renderBloqueEditor(sesionForm.activacion, '1. Activación', updateActivacionField, updateActivacionField)}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong style={{ fontSize: 13.5, color: '#11221E' }}>2. Parte Principal ({sesionForm.principales.length} {sesionForm.principales.length === 1 ? 'bloque' : 'bloques'})</strong>
+              <button type="button" className="tgr-btn tgr-btn-soft" onClick={agregarTareaPrincipal}><Plus size={14} /> Añadir parte principal</button>
+            </div>
 
             {sesionForm.principales.map((bloque, idx) => (
               <React.Fragment key={idx}>
                 {renderBloqueEditor(
                   bloque,
-                  `PARTE PRINCIPAL — TAREA ${idx + 1}`,
+                  `Parte Principal ${idx + 1}`,
                   (field, val) => updatePrincipalField(idx, field, val),
                   (field, val) => updatePrincipalField(idx, field, val),
                   sesionForm.principales.length > 1 ? () => eliminarTareaPrincipal(idx) : null
@@ -902,65 +1046,50 @@ export default function PlanificacionModule({
               </React.Fragment>
             ))}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-              <button type="button" className="tgr-btn tgr-btn-soft" onClick={agregarTareaPrincipal}>
-                <Plus size={14} /> Añadir otro espacio de tarea principal
-              </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="tgr-btn" onClick={() => setSesionModalOpen(false)}>Cancelar</button>
-                <button type="submit" className="tgr-btn tgr-btn-primary">Guardar hoja de sesión</button>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
+              <button type="button" className="tgr-btn" onClick={() => setSesionModalOpen(false)}>Cancelar</button>
+              <button type="submit" className="tgr-btn tgr-btn-primary">Guardar hoja de sesión</button>
             </div>
           </form>
         </div>
       )}
 
       {pdfModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.55)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 80 }}>
-          <form onSubmit={ejecutarImpresionPdf} style={{ width: '100%', maxWidth: 480, background: '#FFFFFF', borderRadius: 14, padding: 20, border: '2px solid #1F5143', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(17, 34, 30, 0.5)', display: 'grid', placeItems: 'center', padding: 16, zIndex: 82 }}>
+          <form onSubmit={ejecutarImpresionPdf} style={{ width: '100%', maxWidth: 460, background: '#FFFFFF', borderRadius: 16, padding: 20, border: '1px solid #C4D6D0', boxShadow: 'var(--tgr-shadow-lg)', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>Exportar PDF Tamaño Carta</h3>
-              <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setPdfModalOpen(false)}><X size={14} /></button>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Exportar a PDF</h3>
+              <button type="button" className="tgr-btn" style={{ padding: '4px 8px' }} onClick={() => setPdfModalOpen(false)}><X size={15} /></button>
             </div>
 
-            <div style={{ fontSize: 12, fontWeight: 700 }}>
+            <label style={{ fontSize: 12, fontWeight: 700 }}>
               Formato de exportación
-              <div style={{ display: 'flex', gap: 8, marginTop: 5 }}>
-                <button
-                  type="button"
-                  className={`tgr-btn ${pdfFormato === 'listado' ? 'tgr-btn-primary' : ''}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setPdfFormato('listado')}
-                >
-                  <List size={14} /> Como listado
-                </button>
-                <button
-                  type="button"
-                  className={`tgr-btn ${pdfFormato === 'calendario' ? 'tgr-btn-primary' : ''}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setPdfFormato('calendario')}
-                >
-                  <LayoutGrid size={14} /> Imagen de calendario
-                </button>
-              </div>
-            </div>
+              <select value={pdfFormato} onChange={(e) => setPdfFormato(e.target.value)} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0' }}>
+                <option value="listado">Listado de actividades / sesión</option>
+                <option value="calendario">Imagen de calendario</option>
+              </select>
+            </label>
 
             {pdfFormato === 'listado' && (
               <>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className={`tgr-btn ${pdfModo === 'rango' ? 'tgr-btn-soft' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('rango')}>Rango de fechas</button>
-                  <button type="button" className={`tgr-btn ${pdfModo === 'sesion' ? 'tgr-btn-soft' : ''}`} style={{ flex: 1 }} onClick={() => setPdfModo('sesion')}>Solo una sesión</button>
-                </div>
+                <label style={{ fontSize: 12, fontWeight: 700 }}>
+                  Qué deseas exportar
+                  <select value={pdfModo} onChange={(e) => setPdfModo(e.target.value)} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0' }}>
+                    <option value="rango">Rango de fechas (actividades y cronograma)</option>
+                    <option value="sesion">Una hoja de sesión específica</option>
+                  </select>
+                </label>
+
                 {pdfModo === 'rango' ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <label style={{ fontSize: 12, fontWeight: 700 }}>Desde<input type="date" value={pdfDesde} onChange={(e) => setPdfDesde(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
-                    <label style={{ fontSize: 12, fontWeight: 700 }}>Hasta<input type="date" value={pdfHasta} onChange={(e) => setPdfHasta(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label style={{ fontSize: 12, fontWeight: 700 }}>Desde<input type="date" value={pdfDesde} onChange={(e) => setPdfDesde(e.target.value)} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
+                    <label style={{ fontSize: 12, fontWeight: 700 }}>Hasta<input type="date" value={pdfHasta} onChange={(e) => setPdfHasta(e.target.value)} style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 8, border: '1px solid #C4D6D0' }} /></label>
                   </div>
                 ) : (
                   <label style={{ fontSize: 12, fontWeight: 700 }}>
-                    Selecciona la sesión
-                    <select value={pdfSesionId} onChange={(e) => setPdfSesionId(e.target.value)} style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid #C4D6D0' }}>
-                      {sesiones.length === 0 ? <option value="">No hay sesiones guardadas</option> : sesiones.map((s) => <option key={s.id} value={s.id}>{s.fecha} — {s.titulo}</option>)}
+                    Hoja de sesión
+                    <select value={pdfSesionId} onChange={(e) => setPdfSesionId(e.target.value)} style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 9, border: '1px solid #C4D6D0' }}>
+                      {sesiones.length === 0 ? <option value="">No hay hojas de sesión guardadas</option> : sesiones.map((s) => <option key={s.id} value={s.id}>{s.titulo} ({s.fecha})</option>)}
                     </select>
                   </label>
                 )}
@@ -969,59 +1098,52 @@ export default function PlanificacionModule({
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
               <button type="button" className="tgr-btn" onClick={() => setPdfModalOpen(false)}>Cancelar</button>
-              <button type="submit" className="tgr-btn tgr-btn-primary">Generar PDF Carta</button>
+              <button type="submit" className="tgr-btn tgr-btn-primary">Generar e imprimir PDF</button>
             </div>
           </form>
         </div>
       )}
 
-      <div className="pdf-report-sheet">
-        {pdfConfirmado?.formato === 'calendario' && calendarioImagenPdf ? (
-          <div>
-            <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>TacticalGR — Calendario ({headerTitle})</h2>
+      {pdfConfirmado && (
+        <div className="only-print" style={{ padding: 16 }}>
+          <h2 style={{ marginTop: 0 }}>TacticalGR — Reporte de Planificación ({headerTitle})</h2>
+          {pdfConfirmado.formato === 'calendario' && calendarioImagenPdf ? (
+            <img src={calendarioImagenPdf} alt="Calendario exportado" style={{ width: '100%', maxHeight: '82vh', objectFit: 'contain', border: '1px solid #C4D6D0', borderRadius: 8 }} />
+          ) : pdfConfirmado.modo === 'sesion' && pdfConfirmado.sesion ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div><strong>Sesión:</strong> {pdfConfirmado.sesion.titulo} · <strong>Fecha:</strong> {pdfConfirmado.sesion.fecha}</div>
+              {pdfConfirmado.sesion.objetivo_general && <div><strong>Objetivo general:</strong> {pdfConfirmado.sesion.objetivo_general}</div>}
+              <div><strong>Activación:</strong> {pdfConfirmado.sesion.activacion?.titulo} — {pdfConfirmado.sesion.activacion?.objetivos}</div>
+              {(pdfConfirmado.sesion.principales || []).map((p, i) => (
+                <div key={i}><strong>Parte principal {i + 1}:</strong> {p.titulo} ({p.tiempo || 's/t'}) — {p.objetivos}</div>
+              ))}
             </div>
-            <img src={calendarioImagenPdf} alt="Calendario exportado" style={{ width: '100%', height: 'auto', borderRadius: 8 }} />
-          </div>
-        ) : pdfConfirmado?.modo === 'sesion' && pdfConfirmado.sesion ? (
-          <div>
-            <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Hoja de Sesión — {pdfConfirmado.sesion.titulo}</h2>
-              <div style={{ fontSize: 11 }}>Fecha: {pdfConfirmado.sesion.fecha} · Hora: {pdfConfirmado.sesion.hora || '--:--'}</div>
-            </div>
-            {pdfConfirmado.sesion.objetivo_general && <div className="pdf-activity-row"><strong>Objetivo general:</strong> {pdfConfirmado.sesion.objetivo_general}</div>}
-            {pdfConfirmado.sesion.activacion && (
-              <div className="pdf-activity-row">
-                <strong>Activación:</strong> {pdfConfirmado.sesion.activacion.titulo} · <em>Objetivos:</em> {pdfConfirmado.sesion.activacion.objetivos || '—'} · <em>Tiempo:</em> {pdfConfirmado.sesion.activacion.tiempo || '—'} · <em>Series:</em> {pdfConfirmado.sesion.activacion.series || '—'} · <em>Espacio:</em> {pdfConfirmado.sesion.activacion.espacio || '—'} · <em>Provocación:</em> {pdfConfirmado.sesion.activacion.reglas_provocacion || '—'}
-              </div>
-            )}
-            {(pdfConfirmado.sesion.principales || []).map((p, i) => (
-              <div key={i} className="pdf-activity-row">
-                <strong>Tarea Principal {i + 1}:</strong> {p.titulo} · <em>Objetivos:</em> {p.objetivos || '—'} · <em>Tiempo:</em> {p.tiempo || '—'} · <em>Series:</em> {p.series || '—'} · <em>Espacio:</em> {p.espacio || '—'} · <em>Provocación:</em> {p.reglas_provocacion || '—'}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div>
-            <div style={{ borderBottom: '2px solid #11221E', paddingBottom: 8, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>
-                TacticalGR — Listado de Planificación {pdfConfirmado?.modo === 'rango' ? `(${pdfConfirmado.desde || 'Inicio'} a ${pdfConfirmado.hasta || 'Fin'})` : `(${headerTitle})`}
-              </h2>
-              <div style={{ fontSize: 11 }}>Total actividades: {pdfItems.length}</div>
-            </div>
-            {pdfItems.length === 0 ? (
-              <div className="pdf-activity-row">No hay actividades en el rango seleccionado.</div>
-            ) : (
-              pdfItems.map((act) => (
-                <div key={act.id} className="pdf-activity-row">
-                  <strong>{act.fecha} · {act.hora_inicio ? act.hora_inicio.slice(0, 5) : '--:--'}{act.hora_fin ? `-${act.hora_fin.slice(0, 5)}` : ''} · [{act.tipo_actividad}] {act.titulo}</strong>
-                  {act.ubicacion_nota && <div style={{ fontSize: 10 }}>{act.ubicacion_nota}</div>}
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th style={{ border: '1px solid #999', padding: 6, textAlign: 'left' }}>Fecha</th>
+                  <th style={{ border: '1px solid #999', padding: 6, textAlign: 'left' }}>Hora</th>
+                  <th style={{ border: '1px solid #999', padding: 6, textAlign: 'left' }}>Tipo</th>
+                  <th style={{ border: '1px solid #999', padding: 6, textAlign: 'left' }}>Actividad</th>
+                  <th style={{ border: '1px solid #999', padding: 6, textAlign: 'left' }}>Lugar / Nota</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pdfItems.map((a) => (
+                  <tr key={a.id}>
+                    <td style={{ border: '1px solid #999', padding: 6 }}>{a.fecha}</td>
+                    <td style={{ border: '1px solid #999', padding: 6 }}>{a.hora_inicio ? a.hora_inicio.slice(0, 5) : '--:--'}</td>
+                    <td style={{ border: '1px solid #999', padding: 6 }}>{a.tipo_actividad}</td>
+                    <td style={{ border: '1px solid #999', padding: 6 }}>{a.titulo}</td>
+                    <td style={{ border: '1px solid #999', padding: 6 }}>{a.ubicacion_nota || ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
     </div>
   );
 }
