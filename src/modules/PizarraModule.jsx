@@ -222,11 +222,14 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
 
   function leerFoto(file) {
     if (!file) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      if (rd.result) abrirRecorte(String(rd.result));
-    };
-    rd.readAsDataURL(file);
+    try {
+      const url = URL.createObjectURL(file);
+      abrirRecorte(url);
+    } catch {
+      const rd = new FileReader();
+      rd.onload = () => { if (rd.result) abrirRecorte(String(rd.result)); };
+      rd.readAsDataURL(file);
+    }
   }
 
   function pegarFoto(e) {
@@ -562,6 +565,23 @@ export default function PizarraModule({ equipos = [], onSaveJugador, onSaveTarea
           </form>
         </div>
       </div>
+      {cropImg && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(17,34,30,0.58)", display: "grid", placeItems: "center", zIndex: 999, padding: 16 }}>
+          <div className="tgr-card" style={{ width: "100%", maxWidth: 340, display: "flex", flexDirection: "column", gap: 10, padding: 14 }}>
+            <strong style={{ fontSize: 14 }}>Recortar foto del jugador</strong>
+            <div style={{ width: 200, height: 200, margin: "0 auto", borderRadius: "50%", overflow: "hidden", border: "2px solid #1F5143", position: "relative", background: "#F4F8F6" }}>
+              <img src={cropImg} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", transform: `translate(${cropX}px, ${cropY}px) scale(${cropZoom})` }} />
+            </div>
+            <label style={{ fontSize: 11 }}>Zoom: <input type="range" min="1" max="2.5" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} style={{ width: "100%" }} /></label>
+            <label style={{ fontSize: 11 }}>Horizontal: <input type="range" min="-80" max="80" step="2" value={cropX} onChange={(e) => setCropX(Number(e.target.value))} style={{ width: "100%" }} /></label>
+            <label style={{ fontSize: 11 }}>Vertical: <input type="range" min="-80" max="80" step="2" value={cropY} onChange={(e) => setCropY(Number(e.target.value))} style={{ width: "100%" }} /></label>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="tgr-btn" onClick={() => setCropImg("")}>Cancelar</button>
+              <button type="button" className="tgr-btn tgr-btn-primary" onClick={confirmarRecorte}>Aplicar recorte</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
